@@ -178,7 +178,13 @@ export const useStore = create<StoreState>((set, get) => {
     resetDemo: () => {
       if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
       const preservedAuthUserId = get().authUserId;
-      set({ ...seedState(), authUserId: preservedAuthUserId, currentUserId: preservedAuthUserId ?? "", hydrated: true });
+      const fresh = seedState();
+      const stillExists =
+        preservedAuthUserId !== null &&
+        (preservedAuthUserId === "admin" || fresh.users.some((u) => u.id === preservedAuthUserId));
+      const authUserId = stillExists ? preservedAuthUserId : null;
+      const currentUserId = stillExists ? (preservedAuthUserId as string) : "";
+      set({ ...fresh, authUserId, currentUserId, hydrated: true });
       persist(get());
     },
 
