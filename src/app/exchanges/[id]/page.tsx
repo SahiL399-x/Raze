@@ -1,7 +1,7 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useStore } from "@/store/useStore";
 import { clockLabel, inr, cx } from "@/lib/util";
 import type { ConditionRecord, Exchange, Resource } from "@/lib/types";
@@ -24,23 +24,25 @@ type Step = {
   actorRole: "borrower" | "lender";
   label: string;
   kind: "before" | "after" | "settleRate" | "rate";
+  // the verb phrase used in the other party's waiting panel, e.g. "approve & hand over"
+  waitingVerb: string;
 };
 
 function deriveStep(exchange: Exchange): Step | null {
   const { state, ownerId, borrowerId } = exchange;
   switch (state) {
     case "Requested":
-      return { step: 2, actorId: ownerId, actorRole: "lender", label: "Approve & hand over", kind: "before" };
+      return { step: 2, actorId: ownerId, actorRole: "lender", label: "Approve & hand over", kind: "before", waitingVerb: "approve & hand over" };
     case "Accepted":
-      return { step: 2, actorId: ownerId, actorRole: "lender", label: "Hand over", kind: "before" };
+      return { step: 2, actorId: ownerId, actorRole: "lender", label: "Hand over", kind: "before", waitingVerb: "hand over the item" };
     case "Borrowed":
     case "ReturnDue":
-      return { step: 3, actorId: borrowerId, actorRole: "borrower", label: "Return item", kind: "after" };
+      return { step: 3, actorId: borrowerId, actorRole: "borrower", label: "Return item", kind: "after", waitingVerb: "return the item" };
     case "Returned":
     case "Inspection":
-      return { step: 4, actorId: ownerId, actorRole: "lender", label: "Settle & rate", kind: "settleRate" };
+      return { step: 4, actorId: ownerId, actorRole: "lender", label: "Settle & rate", kind: "settleRate", waitingVerb: "settle & rate" };
     case "Settlement":
-      return { step: 4, actorId: ownerId, actorRole: "lender", label: "Rate & close", kind: "rate" };
+      return { step: 4, actorId: ownerId, actorRole: "lender", label: "Rate & close", kind: "rate", waitingVerb: "rate & close" };
     default:
       return null; // Rated → complete
   }
@@ -48,6 +50,7 @@ function deriveStep(exchange: Exchange): Step | null {
 
 export default function ExchangeDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const id = params.id as string;
 
   const exchange = useStore((s) => s.exchanges.find((e) => e.id === id));
@@ -55,18 +58,24 @@ export default function ExchangeDetailPage() {
   const getUser = useStore((s) => s.getUser);
   const now = useStore((s) => s.now());
   const currentUserId = useStore((s) => s.currentUserId);
-  const switchAccount = useStore((s) => s.switchAccount);
   const approveAndHandover = useStore((s) => s.approveAndHandover);
   const returnResource = useStore((s) => s.returnResource);
+  const cancelExchange = useStore((s) => s.cancelExchange);
+  const switchAccount = useStore((s) => s.switchAccount);
   const requireAuth = useRequireAuth();
 
   const [form, setForm] = useState<"before" | "after" | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  const isGuest = currentUserId === "";
 
   if (!exchange) {
+    if (isGuest) requireAuth();
     return (
       <div className="mx-auto max-w-lg px-5 py-32 text-center">
         <p className="font-display text-4xl text-champagne">Exchange not found</p>
+        <p className="mt-2 text-sm text-champagne/60">It may have been cancelled.</p>
         <Button href="/exchanges" className="mt-6">All exchanges</Button>
       </div>
     );
@@ -83,8 +92,9 @@ export default function ExchangeDetailPage() {
   // action panel and the macro strip in LifecycleTracker never disagree.
   const displayStep = Math.min(activeStepOf(exchange.state), 4);
   const actor = step ? getUser(step.actorId) : undefined;
+  const isParticipant = currentUserId === exchange.ownerId || currentUserId === exchange.borrowerId;
   const isActor = step ? currentUserId === step.actorId : false;
-  const isGuest = currentUserId === "";
+  const canCancel = (exchange.state === "Requested" || exchange.state === "Accepted") && isParticipant;
 
   function submitCondition(rec: ConditionRecord) {
     if (form === "before") approveAndHandover(exchange!.id, rec);
@@ -98,6 +108,16 @@ export default function ExchangeDetailPage() {
     if (step.kind === "before") setForm("before");
     else if (step.kind === "after") setForm("after");
     // settleRate / rate render inline panels below — no modal to open
+  }
+
+  function handleCancel() {
+    if (isGuest && !requireAuth()) return;
+    if (!confirmCancel) {
+      setConfirmCancel(true);
+      return;
+    }
+    cancelExchange(exchange!.id);
+    router.push("/exchanges");
   }
 
   return (

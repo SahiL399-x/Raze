@@ -6,6 +6,7 @@ import { useStore } from "@/store/useStore";
 import { computeImpact } from "@/lib/impact";
 import { inr, clockLabel, cx } from "@/lib/util";
 import { Button, Stamp, Avatar, StateBadge } from "@/components/ui";
+import CountUp from "@/components/CountUp";
 
 const PASSCODE = "circular";
 
@@ -124,10 +125,10 @@ function AdminDashboard() {
             <Kpi value={exchanges.length} label="Total exchanges" />
             <Kpi value={overdue.length} label="Overdue now" tone={overdue.length ? "overdue" : "neutral"} />
             <Kpi value={disputes.filter((d) => d.dispute?.status !== "Resolved").length} label="Open disputes" tone={disputes.length ? "overdue" : "neutral"} />
-            <Kpi value={inr(im.platformFeesCollected)} label="Platform fees collected" tone="settled" />
+            <Kpi value={im.platformFeesCollected} format={inr} label="Platform fees collected" tone="settled" />
             <Kpi value={pending.length} label="Awaiting approval" tone={pending.length ? "custody" : "neutral"} />
             <Kpi value={im.activeMembers} label="Active members" />
-            <Kpi value={Math.round(im.onTimeRate * 100) + "%"} label="On-time returns" tone="settled" />
+            <Kpi value={im.onTimeRate * 100} format={(n) => Math.round(n) + "%"} label="On-time returns" tone="settled" />
           </div>
         )}
 
@@ -299,9 +300,9 @@ function AdminDashboard() {
         {tab === "Transactions" && (
           <div>
             <div className="mb-4 grid gap-4 sm:grid-cols-3">
-              <Kpi value={inr(exchanges.reduce((s, e) => s + e.charges.total, 0))} label="Gross transacted" />
-              <Kpi value={inr(im.platformFeesCollected)} label="Platform fees" tone="settled" />
-              <Kpi value={inr(exchanges.reduce((s, e) => s + e.charges.deposit, 0))} label="Deposits held" tone="custody" />
+              <Kpi value={exchanges.reduce((s, e) => s + e.charges.total, 0)} format={inr} label="Gross transacted" />
+              <Kpi value={im.platformFeesCollected} format={inr} label="Platform fees" tone="settled" />
+              <Kpi value={exchanges.reduce((s, e) => s + e.charges.deposit, 0)} format={inr} label="Deposits held" tone="custody" />
             </div>
             <Section title="Transaction ledger" empty={false}>
               <div className="overflow-x-auto">
@@ -358,11 +359,21 @@ function AdminDashboard() {
   );
 }
 
-function Kpi({ value, label, tone = "neutral" }: { value: string | number; label: string; tone?: "neutral" | "overdue" | "settled" | "custody" }) {
+function Kpi({
+  value,
+  format,
+  label,
+  tone = "neutral",
+}: {
+  value: number;
+  format?: (n: number) => string;
+  label: string;
+  tone?: "neutral" | "overdue" | "settled" | "custody";
+}) {
   const color = tone === "overdue" ? "text-overdue" : tone === "settled" ? "text-settled" : tone === "custody" ? "text-custody" : "text-champagne";
   return (
     <div className="tag-card p-5">
-      <p className={cx("tnum text-3xl", color)}>{value}</p>
+      <CountUp value={value} format={format} className={cx("block text-3xl", color)} />
       <p className="mt-1 text-xs text-champagne/45">{label}</p>
     </div>
   );
