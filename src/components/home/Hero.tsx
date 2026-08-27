@@ -173,20 +173,17 @@ export default function Hero() {
             )}
           </div>
 
-          {/* right — seamlessly blended hero image */}
-          <div className="relative flex h-[22rem] w-full items-center justify-end sm:h-[28rem] lg:h-[36rem]">
-            <div className="relative h-full w-full overflow-hidden [mask-image:linear-gradient(to_left,black_65%,transparent_100%),linear-gradient(to_top,black_85%,transparent_100%)] [mask-composite:intersect]">
-              {/* Transform wrapper — add your scale, translate-x, translate-y, etc. HERE */}
-              <div className="relative h-full w-full origin-right transition-transform duration-200">
-                <Image
-                  src="/assets/hero-electronics-transparent.png"
-                  alt="Shared campus electronics, modules, tools, and technical books"
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover object-right mix-blend-multiply opacity-95"
-                />
-              </div>
+          {/* right — seamlessly blended hero image stuck to right wall (no borders/boxes) */}
+          <div className="relative flex h-[22rem] w-full items-center justify-end overflow-hidden sm:h-[28rem] lg:h-[36rem]">
+            <div className="relative h-full w-full [mask-image:linear-gradient(to_left,black_65%,transparent_100%),linear-gradient(to_top,black_85%,transparent_100%)] [mask-composite:intersect]">
+              <Image
+                src="/assets/hero-electronics-transparent.png"
+                alt="Shared campus electronics, modules, tools, and technical books"
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover object-right mix-blend-multiply opacity-95 scale-110 -translate-x-4 translate-y-2"
+              />
             </div>
           </div>
         </div>

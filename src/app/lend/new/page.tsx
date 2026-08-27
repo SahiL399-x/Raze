@@ -87,7 +87,7 @@ export default function ListItemPage() {
     );
 
     const resource: Resource = {
-      id: "l" + (resources.length + 1),
+      id: "l" + Date.now().toString(36),
       ownerId: currentUserId,
       title: title.trim(),
       category,

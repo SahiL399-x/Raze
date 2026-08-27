@@ -85,3 +85,20 @@ requests), `/lend/new` (list-an-item form), and a mode-aware home hero. No store
   and the existing codebase has no resource-id sequence counter to reuse; flagging in case a later
   task wants a real counter.
 - Did not touch the store, seed data, or any other page beyond the three files listed above.
+
+## Post-review fixes (round 2)
+- **Fix 1 (Critical) — `src/components/home/Hero.tsx`**: restored the right-column hero image
+  block to its exact pre-Task-4 form (commit `4415712`). Task 4 had wrapped the `<Image>` in an
+  inert `origin-right transition-transform` div and dropped the owner's tuned transform
+  (`scale-110 -translate-x-4 translate-y-2`) plus moved `overflow-hidden` off the outer flex div.
+  Restored: `overflow-hidden` back on the outer `flex` div, removed the inner transform wrapper
+  and its `/* Transform wrapper ... */` comment, and reapplied
+  `object-cover object-right mix-blend-multiply opacity-95 scale-110 -translate-x-4 translate-y-2`
+  on the `<Image>` className. This block sits outside the borrow/lend conditional (shared by both
+  modes), so both branches now render the restored image treatment.
+- **Fix 2 (Important) — `src/app/lend/new/page.tsx`**: replaced the collision-prone
+  `id: "l" + (resources.length + 1)` with `id: "l" + Date.now().toString(36)` so a rejected
+  (and thus array-shrinking) resource can no longer cause a duplicate id on a later submit. This is
+  a user click handler, not a render/SSR/seed path, so `Date.now()` is safe here.
+- `npm run build` passes after both fixes (Next.js 16.3.3, Turbopack — compiled successfully,
+  TypeScript clean, all routes generated including `/`, `/lend`, `/lend/new`).
