@@ -1,0 +1,353 @@
+"use client";
+
+import { create } from "zustand";
+import type {
+  User,
+  Resource,
+  Exchange,
+  CommunityRequest,
+  PlatformConfig,
+  Role,
+  ExchangeState,
+  ConditionRecord,
+  Charges,
+  Category,
+  Dispute,
+} from "@/lib/types";
+import {
+  USERS,
+  ADMIN_USER,
+  RESOURCES,
+  EXCHANGES,
+  COMMUNITY_REQUESTS,
+  PLATFORM_CONFIG,
+  BASE_TIME,
+  HOUR,
+} from "@/data/seed";
+import { computeSettlement } from "@/lib/settlement";
+
+const STORAGE_KEY = "campus-circular-v1";
+
+// personas the role switcher maps to
+const PERSONA: Record<Role, string> = {
+  borrower: "u1",
+  owner: "u2",
+  admin: "admin",
+};
+
+interface Persisted {
+  users: User[];
+  resources: Resource[];
+  exchanges: Exchange[];
+  communityRequests: CommunityRequest[];
+  config: PlatformConfig;
+  clockOffsetMs: number;
+  role: Role;
+  currentUserId: string;
+  seq: number;
+}
+
+interface StoreState extends Persisted {
+  hydrated: boolean;
+
+  // ---- derived helpers ----
+  now: () => number;
+  getUser: (id: string) => User | undefined;
+  getResource: (id: string) => Resource | undefined;
+  getExchange: (id: string) => Exchange | undefined;
+
+  // ---- session ----
+  hydrate: () => void;
+  resetDemo: () => void;
+  setRole: (role: Role) => void;
+  fastForward: (hours: number) => void;
+
+  // ---- lifecycle ----
+  createExchange: (args: {
+    resourceId: string;
+    borrowerId: string;
+    charges: Charges;
+    from: number;
+    to: number;
+  }) => string;
+  acceptExchange: (id: string) => void;
+  handover: (id: string, before: ConditionRecord) => void;
+  returnResource: (id: string, after: ConditionRecord) => void;
+  inspect: (id: string) => void;
+  settle: (id: string, damageOverride?: number) => void;
+  rate: (id: string, ownerToBorrower: number, borrowerToOwner: number) => void;
+  raiseDispute: (id: string, dispute: Dispute) => void;
+  resolveDispute: (id: string, resolution: string) => void;
+
+  // ---- listings & admin ----
+  addResource: (r: Resource) => void;
+  approveResource: (id: string) => void;
+  rejectResource: (id: string) => void;
+  flagResource: (id: string, flagged: boolean) => void;
+  suspendUser: (id: string, suspended: boolean) => void;
+  updateConfig: (patch: Partial<PlatformConfig>) => void;
+  addCommunityRequest: (needText: string, category: Category | "Bundle", neededBy: string) => void;
+}
+
+function seedState(): Persisted {
+  return {
+    // deep copy so resetDemo always restores pristine seed
+    users: structuredClone(USERS),
+    resources: structuredClone(RESOURCES),
+    exchanges: structuredClone(EXCHANGES),
+    communityRequests: structuredClone(COMMUNITY_REQUESTS),
+    config: structuredClone(PLATFORM_CONFIG),
+    clockOffsetMs: 0,
+    role: "borrower",
+    currentUserId: PERSONA.borrower,
+    seq: 100,
+  };
+}
+
+function persist(state: StoreState) {
+  if (typeof window === "undefined") return;
+  const data: Persisted = {
+    users: state.users,
+    resources: state.resources,
+    exchanges: state.exchanges,
+    communityRequests: state.communityRequests,
+    config: state.config,
+    clockOffsetMs: state.clockOffsetMs,
+    role: state.role,
+    currentUserId: state.currentUserId,
+    seq: state.seq,
+  };
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    /* ignore quota / private-mode errors */
+  }
+}
+
+export const useStore = create<StoreState>((set, get) => {
+  // wrap set so every mutation persists
+  const setP: typeof set = (partial, replace) => {
+    // @ts-expect-error zustand overloaded signature
+    set(partial, replace);
+    persist(get());
+  };
+
+  return {
+    ...seedState(),
+    hydrated: false,
+
+    now: () => BASE_TIME + get().clockOffsetMs,
+    getUser: (id) => (id === "admin" ? ADMIN_USER : get().users.find((u) => u.id === id)),
+    getResource: (id) => get().resources.find((r) => r.id === id),
+    getExchange: (id) => get().exchanges.find((e) => e.id === id),
+
+    hydrate: () => {
+      if (get().hydrated) return;
+      if (typeof window !== "undefined") {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          try {
+            const data = JSON.parse(raw) as Persisted;
+            set({ ...data, hydrated: true });
+            return;
+          } catch {
+            /* fall through to seed */
+          }
+        }
+      }
+      set({ hydrated: true });
+    },
+
+    resetDemo: () => {
+      if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
+      set({ ...seedState(), hydrated: true });
+      persist(get());
+    },
+
+    setRole: (role) => setP({ role, currentUserId: PERSONA[role] }),
+
+    fastForward: (hours) => {
+      const nextOffset = get().clockOffsetMs + hours * HOUR;
+      const now = BASE_TIME + nextOffset;
+      // auto-advance any in-custody borrow whose deadline has now passed
+      const exchanges = get().exchanges.map((e) => {
+        if (e.state === "Borrowed" && now >= e.duration.to) {
+          return {
+            ...e,
+            state: "ReturnDue" as ExchangeState,
+            timeline: [...e.timeline, { state: "ReturnDue" as ExchangeState, at: now, note: "Return window closed." }],
+          };
+        }
+        return e;
+      });
+      setP({ clockOffsetMs: nextOffset, exchanges });
+    },
+
+    createExchange: ({ resourceId, borrowerId, charges, from, to }) => {
+      const id = `e${get().seq + 1}`;
+      const res = get().getResource(resourceId);
+      const now = get().now();
+      const exchange: Exchange = {
+        id,
+        resourceId,
+        ownerId: res!.ownerId,
+        borrowerId,
+        state: "Requested",
+        timeline: [{ state: "Requested", at: now, note: "Borrow requested — agreement confirmed & paid." }],
+        duration: { from, to },
+        charges,
+        conditionBefore: null,
+        conditionAfter: null,
+        settlement: null,
+        dispute: null,
+        ratings: { ownerToBorrower: null, borrowerToOwner: null },
+      };
+      setP({ exchanges: [exchange, ...get().exchanges], seq: get().seq + 1 });
+      return id;
+    },
+
+    acceptExchange: (id) =>
+      setP({
+        exchanges: patchExchange(get().exchanges, id, (e) => ({
+          ...e,
+          state: "Accepted",
+          timeline: [...e.timeline, { state: "Accepted", at: get().now(), note: "Owner accepted — arrange handover." }],
+        })),
+      }),
+
+    handover: (id, before) =>
+      setP({
+        exchanges: patchExchange(get().exchanges, id, (e) => ({
+          ...e,
+          state: "Borrowed",
+          conditionBefore: before,
+          timeline: [
+            ...e.timeline,
+            { state: "Handover", at: get().now(), note: "Handed over — before-condition logged." },
+            { state: "Borrowed", at: get().now(), note: "In borrower's custody." },
+          ],
+        })),
+      }),
+
+    returnResource: (id, after) =>
+      setP({
+        exchanges: patchExchange(get().exchanges, id, (e) => ({
+          ...e,
+          state: "Returned",
+          conditionAfter: after,
+          timeline: [...e.timeline, { state: "Returned", at: get().now(), note: "Returned — after-condition logged." }],
+        })),
+      }),
+
+    inspect: (id) =>
+      setP({
+        exchanges: patchExchange(get().exchanges, id, (e) => ({
+          ...e,
+          state: "Inspection",
+          timeline: [...e.timeline, { state: "Inspection", at: get().now(), note: "Owner inspecting the return." }],
+        })),
+      }),
+
+    settle: (id, damageOverride) => {
+      const st = get();
+      const e = st.getExchange(id);
+      if (!e) return;
+      const res = st.getResource(e.resourceId)!;
+      const settlement = computeSettlement(e, res, st.now(), st.config.lateFeeGraceHours, damageOverride);
+      setP({
+        exchanges: patchExchange(st.exchanges, id, (ex) => ({
+          ...ex,
+          state: "Settlement",
+          settlement,
+          timeline: [...ex.timeline, { state: "Settlement", at: st.now(), note: "Settlement computed — receipt issued." }],
+        })),
+      });
+    },
+
+    rate: (id, ownerToBorrower, borrowerToOwner) => {
+      const st = get();
+      const e = st.getExchange(id);
+      if (!e) return;
+      // record successful exchange + rating on both users
+      const users = st.users.map((u) => {
+        if (u.id === e.borrowerId) {
+          const rc = u.ratingCount + 1;
+          return {
+            ...u,
+            successfulExchanges: u.successfulExchanges + 1,
+            ratingCount: rc,
+            rating: +((u.rating * u.ratingCount + ownerToBorrower) / rc).toFixed(2),
+          };
+        }
+        if (u.id === e.ownerId) {
+          const rc = u.ratingCount + 1;
+          return {
+            ...u,
+            successfulExchanges: u.successfulExchanges + 1,
+            ratingCount: rc,
+            rating: +((u.rating * u.ratingCount + borrowerToOwner) / rc).toFixed(2),
+          };
+        }
+        return u;
+      });
+      setP({
+        users,
+        exchanges: patchExchange(st.exchanges, id, (ex) => ({
+          ...ex,
+          state: "Rated",
+          ratings: { ownerToBorrower, borrowerToOwner },
+          timeline: [...ex.timeline, { state: "Rated", at: st.now(), note: "Both parties rated. Exchange closed." }],
+        })),
+      });
+    },
+
+    raiseDispute: (id, dispute) =>
+      setP({
+        exchanges: patchExchange(get().exchanges, id, (e) => ({ ...e, dispute })),
+      }),
+
+    resolveDispute: (id, resolution) =>
+      setP({
+        exchanges: patchExchange(get().exchanges, id, (e) => ({
+          ...e,
+          dispute: e.dispute ? { ...e.dispute, status: "Resolved", resolution } : e.dispute,
+        })),
+      }),
+
+    addResource: (r) => setP({ resources: [r, ...get().resources] }),
+
+    approveResource: (id) =>
+      setP({ resources: get().resources.map((r) => (r.id === id ? { ...r, status: "approved" } : r)) }),
+    rejectResource: (id) => setP({ resources: get().resources.filter((r) => r.id !== id) }),
+    flagResource: (id, flagged) =>
+      setP({
+        resources: get().resources.map((r) =>
+          r.id === id ? { ...r, status: flagged ? "flagged" : "approved" } : r,
+        ),
+      }),
+    suspendUser: (id, suspended) =>
+      setP({ users: get().users.map((u) => (u.id === id ? { ...u, suspended } : u)) }),
+    updateConfig: (patch) => setP({ config: { ...get().config, ...patch } }),
+
+    addCommunityRequest: (needText, category, neededBy) => {
+      const id = `cr${get().seq + 1}`;
+      const req: CommunityRequest = {
+        id,
+        userId: get().currentUserId,
+        needText,
+        category,
+        neededBy,
+        responses: [],
+      };
+      setP({ communityRequests: [req, ...get().communityRequests], seq: get().seq + 1 });
+    },
+  };
+});
+
+function patchExchange(
+  list: Exchange[],
+  id: string,
+  fn: (e: Exchange) => Exchange,
+): Exchange[] {
+  return list.map((e) => (e.id === id ? fn(e) : e));
+}
