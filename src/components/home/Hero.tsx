@@ -139,7 +139,7 @@ export default function Hero() {
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover object-right mix-blend-multiply opacity-95"
+                className="object-cover object-right mix-blend-multiply opacity-95 scale-110 -translate-x-4 translate-y-2"
               />
             </div>
           </div>
