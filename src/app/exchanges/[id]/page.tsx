@@ -58,10 +58,10 @@ export default function ExchangeDetailPage() {
   const getUser = useStore((s) => s.getUser);
   const now = useStore((s) => s.now());
   const currentUserId = useStore((s) => s.currentUserId);
+  const hydrated = useStore((s) => s.hydrated);
   const approveAndHandover = useStore((s) => s.approveAndHandover);
   const returnResource = useStore((s) => s.returnResource);
   const cancelExchange = useStore((s) => s.cancelExchange);
-  const switchAccount = useStore((s) => s.switchAccount);
   const requireAuth = useRequireAuth();
 
   const [form, setForm] = useState<"before" | "after" | null>(null);
@@ -70,8 +70,13 @@ export default function ExchangeDetailPage() {
 
   const isGuest = currentUserId === "";
 
+  // Guests have no seat at this table — bounce to login rather than showing a
+  // dead action panel.
+  useEffect(() => {
+    if (hydrated && isGuest) requireAuth();
+  }, [hydrated, isGuest, requireAuth]);
+
   if (!exchange) {
-    if (isGuest) requireAuth();
     return (
       <div className="mx-auto max-w-lg px-5 py-32 text-center">
         <p className="font-display text-4xl text-champagne">Exchange not found</p>
@@ -80,6 +85,8 @@ export default function ExchangeDetailPage() {
       </div>
     );
   }
+
+  if (isGuest) return null;
 
   const resource = getResource(exchange.resourceId)!;
   const owner = getUser(exchange.ownerId)!;
@@ -172,15 +179,34 @@ export default function ExchangeDetailPage() {
                     </div>
                   )}
                 </>
+              ) : isParticipant ? (
+                <WaitingPanel actorName={actor?.name ?? "the other party"} verb={step.waitingVerb} />
               ) : (
                 <div className="mt-4 rounded-xl border border-[color:var(--color-line-strong)] bg-coffee-2 p-4">
-                  <p className="text-sm text-champagne/80">
-                    This is <b className="text-whiskey">{actor?.name}</b>&rsquo;s step
-                    {" "}({step.actorRole}). Continue as them to perform it.
-                  </p>
-                  <Button size="sm" variant="outline" className="mt-3" onClick={() => switchAccount(step.actorId)}>
-                    Continue as {actor?.name} →
-                  </Button>
+                  <p className="text-sm text-champagne/70">You&rsquo;re not part of this exchange.</p>
+                </div>
+              )}
+
+              {canCancel && (
+                <div className="mt-5 border-t border-[color:var(--color-line)] pt-4">
+                  {confirmCancel ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-sm text-champagne/70">Cancel this request? Money will be refunded.</p>
+                      <Button size="sm" variant="outline" className="!border-[#b02a29]/40 !text-[#b02a29] hover:!border-[#b02a29]" onClick={handleCancel}>
+                        Yes, cancel
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>
+                        Never mind
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={handleCancel}
+                      className="text-xs font-medium text-champagne/45 underline-offset-2 transition-colors hover:text-[#b02a29] hover:underline"
+                    >
+                      Cancel request
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -330,6 +356,25 @@ function RateCard({
             ★
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+// Calm waiting state shown to the non-acting participant while the other
+// party's turn is pending in their own tab — no button, just a status.
+function WaitingPanel({ actorName, verb }: { actorName: string; verb: string }) {
+  return (
+    <div className="mt-4 flex items-start gap-3 rounded-xl border border-[color:var(--color-line-strong)] bg-coffee-2 p-4">
+      <span className="relative mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center" aria-hidden>
+        <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-whiskey/50" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-whiskey" />
+      </span>
+      <div>
+        <p className="text-sm text-champagne/80">
+          Waiting for <b className="text-whiskey">{actorName}</b> to {verb}…
+        </p>
+        <p className="mt-1 text-xs text-champagne/50">You&rsquo;ll be notified when their step is done.</p>
       </div>
     </div>
   );
