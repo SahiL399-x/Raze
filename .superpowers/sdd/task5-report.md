@@ -66,3 +66,33 @@ Branch: `round-2-auth-lend-borrow`. Frontend-only; no backend touched.
   misleading; recommend a copy fix in polish (Task 6).
 - Old `localStorage` blobs may still carry a `role` key; it is ignored on hydrate (no consumer) and
   dropped on next persist. `resetDemo` clears it entirely.
+
+## Fix — single source of truth for the active step (bug fix follow-up)
+
+`deriveStep` (action panel) and `macroStepOf` (macro strip) computed the active step
+independently and disagreed at boundary states (e.g. `Borrowed`: action card said "Step 3 of 4"
+while the macro strip highlighted step 2 — `macroStepOf` grouped `Borrowed` with the
+`Accepted`/`Handover` custody-node range instead of the borrower's pending "Return" action).
+
+- Added `export function activeStepOf(state: ExchangeState): number` to
+  `src/components/lifecycle/LifecycleTracker.tsx` — the one place both files now source the
+  active step from: `Requested`/`Accepted` → 2, `Handover`/`Borrowed`/`ReturnDue` → 3,
+  `Returned`/`Inspection`/`Settlement` → 4, `Rated` → 5 (all four steps complete).
+- Macro strip: replaced the index-based `macroStepOf(currentIndex)` (now deleted) with
+  `activeStepOf(exchange.state)`; each of the 4 `MACRO_STEPS` renders `done` if
+  `st.n < activeStep`, `active` if `st.n === activeStep`, `todo` otherwise. At `Rated`
+  (`activeStep === 5`) all four render `done`.
+- Action panel (`src/app/exchanges/[id]/page.tsx`): imports `activeStepOf` and derives
+  `displayStep = Math.min(activeStepOf(exchange.state), 4)`; the "Step N of 4" stamp and the
+  `N/4` badge now render `displayStep` instead of the old `step.step` field. `deriveStep`'s
+  actor/CTA/label logic is untouched — only the displayed number's source changed.
+- Verified by inspection for all 9 states that `deriveStep`'s per-state `step` value and
+  `activeStepOf` agree (they were already numerically identical; the fix removes the duplicate
+  definition so they can't drift again). Spot-checked boundary states:
+  - `Requested` → action card "Step 2 of 4", macro strip step 2 active. Match.
+  - `Borrowed` → action card "Step 3 of 4 · Return item", macro strip step 3 active. Match
+    (previously macro strip showed step 2 active — this was the reported bug).
+  - `Returned` → action card "Step 4 of 4 · Settle & rate", macro strip step 4 active. Match.
+  - `Rated` → action card shows the "Exchange complete" panel (no step number), macro strip
+    shows all four steps as `done`. Match.
+- `npm run build` → green (Compiled successfully; TypeScript passed; 12/12 static pages).

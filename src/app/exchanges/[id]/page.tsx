@@ -7,7 +7,7 @@ import { clockLabel, inr, cx } from "@/lib/util";
 import type { ConditionRecord, Exchange, Resource } from "@/lib/types";
 import { computeSettlement } from "@/lib/settlement";
 import { Button, Stamp, Avatar, StateBadge } from "@/components/ui";
-import LifecycleTracker from "@/components/lifecycle/LifecycleTracker";
+import LifecycleTracker, { activeStepOf } from "@/components/lifecycle/LifecycleTracker";
 import ConditionForm from "@/components/lifecycle/ConditionForm";
 import CompareView from "@/components/lifecycle/CompareView";
 import SettlementReceipt from "@/components/lifecycle/SettlementReceipt";
@@ -79,6 +79,9 @@ export default function ExchangeDetailPage() {
   const hasAfter = !!exchange.conditionAfter;
 
   const step = deriveStep(exchange);
+  // Displayed step number comes from the shared single source of truth so the
+  // action panel and the macro strip in LifecycleTracker never disagree.
+  const displayStep = Math.min(activeStepOf(exchange.state), 4);
   const actor = step ? getUser(step.actorId) : undefined;
   const isActor = step ? currentUserId === step.actorId : false;
   const isGuest = currentUserId === "";
@@ -131,8 +134,8 @@ export default function ExchangeDetailPage() {
           {step && (
             <div className="tag-card p-6">
               <div className="flex items-center justify-between gap-3">
-                <Stamp>Step {step.step} of 4 · {step.actorRole} action</Stamp>
-                <span className="tnum text-[0.7rem] font-semibold text-champagne/50">{step.step}/4</span>
+                <Stamp>Step {displayStep} of 4 · {step.actorRole} action</Stamp>
+                <span className="tnum text-[0.7rem] font-semibold text-champagne/50">{displayStep}/4</span>
               </div>
               <p className="mt-2 text-lg font-medium text-champagne">{step.label}</p>
 

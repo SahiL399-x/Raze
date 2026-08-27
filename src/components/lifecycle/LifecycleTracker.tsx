@@ -25,14 +25,27 @@ const MACRO_STEPS: { n: number; label: string }[] = [
   { n: 4, label: "Settle & Rate" },
 ];
 
-// Map a node index in ORDER to its macro-step (0-based):
-// 0–1 Available/Requested · 2–4 Accepted/Handover/Borrowed ·
-// 5–6 ReturnDue/Returned · 7–9 Inspection/Settlement/Rated.
-function macroStepOf(index: number): number {
-  if (index <= 1) return 0;
-  if (index <= 4) return 1;
-  if (index <= 6) return 2;
-  return 3;
+// Single source of truth: maps an ExchangeState to the active step number (1–4),
+// i.e. the step whose action is currently pending. 5 means all four steps are
+// complete (terminal "Rated" state). Used by both the macro strip here and the
+// action panel in the exchange detail page so their step labels always agree.
+export function activeStepOf(state: ExchangeState): number {
+  switch (state) {
+    case "Requested":
+    case "Accepted":
+      return 2;
+    case "Handover":
+    case "Borrowed":
+    case "ReturnDue":
+      return 3;
+    case "Returned":
+    case "Inspection":
+    case "Settlement":
+      return 4;
+    case "Rated":
+    default:
+      return 5;
+  }
 }
 
 const LABELS: Record<string, string> = {
@@ -69,7 +82,7 @@ export default function LifecycleTracker({
   onOpenCompare?: () => void;
 }) {
   const currentIndex = ORDER.indexOf(exchange.state);
-  const activeMacroStep = macroStepOf(currentIndex);
+  const activeStep = activeStepOf(exchange.state);
   const timeAt = (k: string) => exchange.timeline.find((t) => t.state === k)?.at ?? null;
 
   const nodes: NodeData[] = ORDER.map((key, i) => {
@@ -104,8 +117,8 @@ export default function LifecycleTracker({
 
       {/* ---------- 4-step macro strip ---------- */}
       <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {MACRO_STEPS.map((st, i) => {
-          const state = i < activeMacroStep ? "done" : i === activeMacroStep ? "active" : "todo";
+        {MACRO_STEPS.map((st) => {
+          const state = st.n < activeStep ? "done" : st.n === activeStep ? "active" : "todo";
           return (
             <div
               key={st.n}
