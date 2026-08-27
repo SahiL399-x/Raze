@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useStore } from "@/store/useStore";
 import { Button, Stamp, Avatar } from "@/components/ui";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 import type { Category } from "@/lib/types";
 
 const CATEGORIES: (Category | "Bundle")[] = [
@@ -20,6 +21,7 @@ export default function CommunityRequestsPage() {
   const requests = useStore((s) => s.communityRequests);
   const getUser = useStore((s) => s.getUser);
   const addRequest = useStore((s) => s.addCommunityRequest);
+  const requireAuth = useRequireAuth();
 
   const [need, setNeed] = useState("");
   const [cat, setCat] = useState<Category | "Bundle">("Bundle");
@@ -66,6 +68,7 @@ export default function CommunityRequestsPage() {
             className="mt-4 w-full"
             disabled={!need.trim()}
             onClick={() => {
+              if (!requireAuth("/community-requests")) return;
               addRequest(need.trim(), cat, by.trim() || "Soon");
               setNeed("");
             }}

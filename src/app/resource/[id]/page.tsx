@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,9 +10,12 @@ import { computeCharges } from "@/lib/pricing";
 import { Button, Stamp, ConditionPill, Stars } from "@/components/ui";
 import TrustCard from "@/components/TrustCard";
 import ChargesBreakdown from "@/components/ChargesBreakdown";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function ResourceDetailPage() {
   const params = useParams();
+  const router = useRouter();
+  const requireAuth = useRequireAuth();
   const id = params.id as string;
   const getResource = useStore((s) => s.getResource);
   const getUser = useStore((s) => s.getUser);
@@ -164,7 +167,10 @@ export default function ResourceDetailPage() {
               </button>
             </div>
             <Button
-              href={`/request/${resource.id}?units=${units}`}
+              onClick={() => {
+                const target = `/request/${resource.id}?units=${units}`;
+                if (requireAuth(target)) router.push(target);
+              }}
               disabled={unavailable}
               size="lg"
               className="flex-1"

@@ -8,6 +8,7 @@ import { inr, clockLabel } from "@/lib/util";
 import { computeCharges } from "@/lib/pricing";
 import { Button, Stamp, Avatar } from "@/components/ui";
 import ChargesBreakdown from "@/components/ChargesBreakdown";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 import type { User } from "@/lib/types";
 
 export default function RequestPage() {
@@ -22,6 +23,7 @@ export default function RequestPage() {
   const config = useStore((s) => s.config);
   const now = useStore((s) => s.now());
   const createExchange = useStore((s) => s.createExchange);
+  const requireAuth = useRequireAuth();
 
   const initialUnits = parseInt(search.get("units") || "1", 10) || 1;
   const [units, setUnits] = useState(initialUnits);
@@ -52,6 +54,7 @@ export default function RequestPage() {
 
   function confirm() {
     if (!agreed || ownsIt || !resource || !borrower) return;
+    if (!requireAuth(`/request/${resource.id}`)) return;
     const rId = resource.id;
     const bId = borrower.id;
     setStep("paying");
