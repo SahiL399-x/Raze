@@ -67,23 +67,23 @@ export default function ExchangeDetailPage() {
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 py-8 lg:px-8">
-      <a href="/exchanges" data-cursor className="text-xs text-champagne/50 hover:text-whiskey">← All exchanges</a>
+      <a href="/exchanges" className="text-xs text-champagne/70 hover:text-whiskey font-medium transition-colors">← All exchanges</a>
 
       {/* header */}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <Stamp>Exchange #{exchange.id.toUpperCase()}</Stamp>
           <h1 className="mt-2 font-display text-4xl leading-none text-champagne md:text-5xl">{resource.title}</h1>
-          <div className="mt-3 flex items-center gap-3 text-sm text-champagne/55">
+          <div className="mt-3 flex items-center gap-3 text-sm text-champagne/75">
             <span className="flex items-center gap-1.5"><Avatar initials={owner.avatar} size={24} /> {owner.name}</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-whiskey"><path d="M4 12h16M14 6l6 6-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-whiskey"><path d="M4 12h16M14 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <span className="flex items-center gap-1.5"><Avatar initials={borrower.avatar} size={24} /> {borrower.name}</span>
           </div>
         </div>
         <div className="text-right">
           <StateBadge state={exchange.state} overdue={overdue} />
-          <p className="mt-2 text-xs text-champagne/45">Return by <span className="tnum text-champagne/70">{clockLabel(exchange.duration.to)}</span></p>
-          {overdue && <p className="tnum mt-0.5 text-xs text-overdue">Overdue now</p>}
+          <p className="mt-2 text-xs text-champagne/70">Return by <span className="tnum font-medium text-champagne">{clockLabel(exchange.duration.to)}</span></p>
+          {overdue && <p className="tnum mt-0.5 text-xs font-bold text-whiskey">Overdue now</p>}
         </div>
       </div>
 
@@ -101,14 +101,14 @@ export default function ExchangeDetailPage() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <Stamp>Next step</Stamp>
-                  <p className="mt-2 text-lg text-champagne">
+                  <p className="mt-2 text-lg text-champagne font-medium">
                     {action.label}
-                    <span className="ml-2 rounded-full border border-[color:var(--color-line)] px-2 py-0.5 text-[0.62rem] uppercase tracking-wider text-champagne/50">
+                    <span className="ml-2 rounded-full border border-[color:var(--color-line-strong)] bg-coffee-2 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-champagne/80">
                       {action.actor} action
                     </span>
                   </p>
                   {!roleMatchesActor && (
-                    <p className="mt-1 text-xs text-champagne/45">
+                    <p className="mt-1 text-xs text-champagne/70">
                       Switch to the <b className="text-whiskey">{action.actor}</b> role in the header to perform this — or continue anyway.
                     </p>
                   )}

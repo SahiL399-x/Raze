@@ -15,7 +15,7 @@ export default function ChargesBreakdown({
   unitLabel?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[color:var(--color-line-strong)] bg-balsamico/40 p-5">
+    <div className="rounded-2xl border border-[color:var(--color-line-strong)] bg-coffee-2 p-5">
       <Row label={`Borrowing charge${unitLabel ? ` · ${unitLabel}` : ""}`} value={charges.borrowingCharge} sub="non-refundable" />
       <Row label="Platform fee" value={charges.platformFee} sub="service · non-refundable" />
       <div className="my-3 h-px bg-[color:var(--color-line)]" />
@@ -23,10 +23,10 @@ export default function ChargesBreakdown({
       <div className="my-3 h-px bg-[color:var(--color-line-strong)]" />
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-sm text-champagne/60">You pay now</p>
-          <p className="text-[0.7rem] text-champagne/40">deposit returned after inspection</p>
+          <p className="text-sm font-medium text-champagne">You pay now</p>
+          <p className="text-[0.72rem] text-champagne/60">deposit returned after inspection</p>
         </div>
-        <p className="tnum text-2xl text-whiskey">{inr(charges.total)}</p>
+        <p className="tnum text-2xl font-bold text-whiskey">{inr(charges.total)}</p>
       </div>
     </div>
   );
@@ -46,12 +46,12 @@ function Row({
   return (
     <div className="flex items-start justify-between py-1.5">
       <div>
-        <p className="text-sm text-champagne">{label}</p>
+        <p className="text-sm font-medium text-champagne">{label}</p>
         {sub && (
-          <p className={`text-[0.7rem] ${tone === "deposit" ? "text-settled/80" : "text-champagne/40"}`}>{sub}</p>
+          <p className={`text-[0.72rem] ${tone === "deposit" ? "font-semibold text-champagne" : "text-champagne/60"}`}>{sub}</p>
         )}
       </div>
-      <p className="tnum text-sm text-champagne">{inr(value)}</p>
+      <p className="tnum text-sm font-semibold text-champagne">{inr(value)}</p>
     </div>
   );
 }

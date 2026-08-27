@@ -29,20 +29,20 @@ export function Button({
     size === "sm" && "px-4 py-1.5 text-sm",
     size === "md" && "px-6 py-2.5 text-[0.95rem]",
     size === "lg" && "px-8 py-3.5 text-base",
-    variant === "primary" && "bg-whiskey text-balsamico hover:brightness-110 hover:-translate-y-0.5 shadow-[0_10px_30px_-12px_rgba(211,152,88,0.6)]",
-    variant === "outline" && "border border-[color:var(--color-line-strong)] text-champagne hover:border-whiskey hover:text-whiskey",
-    variant === "ghost" && "text-champagne/70 hover:text-whiskey",
+    variant === "primary" && "bg-whiskey text-[#f6f0d8] !text-[#f6f0d8] font-semibold hover:brightness-110 hover:-translate-y-0.5 shadow-[0_10px_25px_-8px_rgba(176,42,41,0.45)]",
+    variant === "outline" && "border border-[color:var(--color-line-strong)] bg-white/70 text-champagne font-medium hover:border-whiskey hover:text-whiskey",
+    variant === "ghost" && "text-champagne/80 font-medium hover:text-whiskey",
     disabled && "opacity-40 pointer-events-none",
     className,
   );
   if (href)
     return (
-      <Link href={href} className={base} data-cursor>
+      <Link href={href} className={base}>
         {children}
       </Link>
     );
   return (
-    <button type={type} onClick={onClick} className={base} disabled={disabled} data-cursor>
+    <button type={type} onClick={onClick} className={base} disabled={disabled}>
       {children}
     </button>
   );
@@ -90,13 +90,13 @@ export function Avatar({ initials, size = 40, className }: { initials: string; s
 
 /* ---------------- Condition pill ---------------- */
 const CONDITION_STYLE: Record<Condition, string> = {
-  Excellent: "text-settled border-settled/40 bg-settled/10",
-  Good: "text-whiskey border-whiskey/40 bg-whiskey/10",
-  Fair: "text-overdue border-overdue/40 bg-overdue/10",
+  Excellent: "text-[#113047] border-[#113047]/30 bg-[#113047]/8 font-medium",
+  Good: "text-[#6d120b] border-[#6d120b]/30 bg-[#6d120b]/8 font-medium",
+  Fair: "text-[#b02a29] border-[#b02a29]/30 bg-[#b02a29]/8 font-medium",
 };
 export function ConditionPill({ condition }: { condition: Condition }) {
   return (
-    <span className={cx("rounded-full border px-2.5 py-0.5 text-xs font-medium", CONDITION_STYLE[condition])}>
+    <span className={cx("rounded-full border px-2.5 py-0.5 text-xs", CONDITION_STYLE[condition])}>
       {condition}
     </span>
   );
@@ -123,13 +123,13 @@ const STATE_LABEL: Record<ExchangeState, string> = {
 export function StateBadge({ state, overdue = false }: { state: ExchangeState; overdue?: boolean }) {
   const c = stateColor(state, overdue);
   const map = {
-    custody: "text-custody border-custody/45 bg-custody/10",
-    overdue: "text-overdue border-overdue/45 bg-overdue/10",
-    settled: "text-settled border-settled/45 bg-settled/10",
+    custody: "text-whiskey border-whiskey/45 bg-whiskey/10 font-medium",
+    overdue: "text-[#b02a29] border-[#b02a29]/45 bg-[#b02a29]/10 font-medium",
+    settled: "text-champagne border-champagne/40 bg-champagne/10 font-medium",
     neutral: "text-champagne/70 border-[color:var(--color-line-strong)] bg-champagne/5",
   }[c];
   return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium", map)}>
+    <span className={cx("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs", map)}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: "currentColor" }} />
       {overdue && state !== "ReturnDue" ? "Overdue" : STATE_LABEL[state]}
     </span>
@@ -138,8 +138,7 @@ export function StateBadge({ state, overdue = false }: { state: ExchangeState; o
 
 /* ---------------- Trust meter ---------------- */
 export function TrustMeter({ score }: { score: number }) {
-  const tier = score >= 85 ? "settled" : score >= 65 ? "whiskey" : "overdue";
-  const color = tier === "settled" ? "var(--color-settled)" : tier === "whiskey" ? "var(--color-whiskey)" : "var(--color-overdue)";
+  const color = score >= 85 ? "var(--color-champagne)" : score >= 65 ? "var(--color-whiskey)" : "var(--color-honey)";
   return (
     <div className="w-full">
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-champagne/10">

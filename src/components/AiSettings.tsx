@@ -13,9 +13,9 @@ export default function AiSettings({ open, onClose }: { open: boolean; onClose: 
 
   return (
     <Modal open={open} onClose={onClose} title="AI enrichment (optional)">
-      <p className="text-sm leading-relaxed text-champagne/60">
+      <p className="text-sm leading-relaxed text-champagne/75">
         Campus Circular works fully offline — the intent engine and condition tracking need no network. Paste an
-        Anthropic API key to <span className="text-champagne">enrich</span> two things: free-form need parsing and
+        Anthropic API key to <span className="font-semibold text-champagne">enrich</span> two things: free-form need parsing and
         damage assessment. It’s stored only in your browser’s localStorage and never leaves this device except to call
         the model directly.
       </p>
@@ -26,9 +26,9 @@ export default function AiSettings({ open, onClose }: { open: boolean; onClose: 
         value={key}
         onChange={(e) => setKey(e.target.value)}
         placeholder="sk-ant-…"
-        className="mt-2 w-full rounded-xl border border-[color:var(--color-line-strong)] bg-balsamico/40 p-3 font-mono text-sm text-champagne placeholder:text-champagne/30 focus:border-whiskey/60 focus:outline-none"
+        className="mt-2 w-full rounded-xl border border-[color:var(--color-line-strong)] bg-coffee-2 p-3 font-mono text-sm text-champagne placeholder:text-champagne/45 focus:border-whiskey focus:outline-none"
       />
-      <p className="mt-2 text-xs text-champagne/40">
+      <p className="mt-2 text-xs text-champagne/60">
         Calls fall back silently after 4s — the demo never waits on the network.
       </p>
 

@@ -38,11 +38,11 @@ export default function ProfilePage() {
             <Avatar initials={user.avatar} size={72} />
             <div>
               <h1 className="font-display text-3xl leading-none text-champagne">{user.name}</h1>
-              <p className="mt-1 text-sm text-champagne/55">{user.department} · {user.year}</p>
+              <p className="mt-1 text-sm text-champagne/75">{user.department} · {user.year}</p>
               <div className="mt-2 flex items-center gap-2 text-sm">
                 <Stars value={user.rating} />
-                <span className="tnum text-champagne/70">{user.rating.toFixed(1)}</span>
-                <span className="text-champagne/35">({user.ratingCount} ratings)</span>
+                <span className="tnum font-medium text-champagne">{user.rating.toFixed(1)}</span>
+                <span className="text-champagne/55">({user.ratingCount} ratings)</span>
               </div>
             </div>
           </div>
@@ -50,7 +50,7 @@ export default function ProfilePage() {
           <div className="mt-6">
             <div className="mb-1.5 flex items-center justify-between">
               <Stamp>Trust score</Stamp>
-              <span className="tnum text-champagne">{user.trustScore}/100</span>
+              <span className="tnum font-medium text-champagne">{user.trustScore}/100</span>
             </div>
             <TrustMeter score={user.trustScore} />
           </div>
@@ -61,15 +61,15 @@ export default function ProfilePage() {
               { l: "Late returns", v: user.lateReturns },
               { l: "Disputes", v: user.disputes },
             ].map((s) => (
-              <div key={s.l} className="rounded-lg border border-[color:var(--color-line)] bg-balsamico/40 py-3">
-                <p className="tnum text-xl text-champagne">{s.v}</p>
-                <p className="text-[0.62rem] text-champagne/40">{s.l}</p>
+              <div key={s.l} className="rounded-lg border border-[color:var(--color-line)] bg-coffee-2 py-3">
+                <p className="tnum text-xl font-bold text-champagne">{s.v}</p>
+                <p className="text-[0.68rem] font-medium text-champagne/65">{s.l}</p>
               </div>
             ))}
           </div>
 
           {user.verified && (
-            <div className="mt-4 flex items-center gap-2 rounded-lg border border-settled/30 bg-settled/5 px-3 py-2 text-xs text-settled">
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-champagne/25 bg-champagne/8 px-3 py-2 text-xs font-medium text-champagne">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
               Campus-verified member · {user.location.block}
             </div>
@@ -88,7 +88,7 @@ export default function ProfilePage() {
               ))}
             </div>
           ) : (
-            <p className="mt-4 rounded-xl border border-dashed border-[color:var(--color-line)] p-8 text-center text-sm text-champagne/40">
+            <p className="mt-4 rounded-xl border border-dashed border-[color:var(--color-line)] bg-white/50 p-8 text-center text-sm text-champagne/60">
               No listings yet.
             </p>
           )}
@@ -98,30 +98,30 @@ export default function ProfilePage() {
       {/* exchanges + requests */}
       <div className="mt-12 grid gap-8 lg:grid-cols-2">
         <div>
-          <Stamp>Exchange history · {theirExchanges.length}</Stamp>
+          <Stamp>Exchange history</Stamp>
           <div className="mt-4 space-y-3">
-            {theirExchanges.length ? (
-              theirExchanges.map((e, i) => <ExchangeRow key={e.id} exchange={e} index={i} />)
-            ) : (
-              <p className="rounded-xl border border-dashed border-[color:var(--color-line)] p-8 text-center text-sm text-champagne/40">
-                No exchanges yet.
+            {theirExchanges.map((e, i) => (
+              <ExchangeRow key={e.id} exchange={e} index={i} />
+            ))}
+            {!theirExchanges.length && (
+              <p className="rounded-xl border border-dashed border-[color:var(--color-line)] bg-white/50 p-6 text-center text-xs text-champagne/60">
+                No exchanges on record.
               </p>
             )}
           </div>
         </div>
         <div>
-          <Stamp>Open requests · {theirRequests.length}</Stamp>
+          <Stamp>Open community requests</Stamp>
           <div className="mt-4 space-y-3">
-            {theirRequests.length ? (
-              theirRequests.map((r) => (
-                <div key={r.id} className="rounded-xl border border-[color:var(--color-line)] bg-coffee p-4">
-                  <p className="text-sm text-champagne/80">“{r.needText}”</p>
-                  <p className="mt-2 text-xs text-champagne/40 tnum">Needed by {r.neededBy} · {r.responses.length} responses</p>
-                </div>
-              ))
-            ) : (
-              <p className="rounded-xl border border-dashed border-[color:var(--color-line)] p-8 text-center text-sm text-champagne/40">
-                No open requests.
+            {theirRequests.map((r) => (
+              <div key={r.id} className="tag-card p-4">
+                <p className="text-sm font-medium text-champagne">“{r.needText}”</p>
+                <p className="mt-1 text-xs text-champagne/60">{r.category} · needed by {r.neededBy}</p>
+              </div>
+            ))}
+            {!theirRequests.length && (
+              <p className="rounded-xl border border-dashed border-[color:var(--color-line)] bg-white/50 p-6 text-center text-xs text-champagne/60">
+                No active requests.
               </p>
             )}
           </div>

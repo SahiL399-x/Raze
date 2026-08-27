@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { useStore } from "@/store/useStore";
 import { recommend, type Recommendation } from "@/lib/intent";
 import { aiParseNeed, hasApiKey } from "@/lib/ai";
@@ -53,12 +53,12 @@ export default function Hero() {
       <section className="relative overflow-hidden">
         {/* ambient warmth */}
         <div
-          className="pointer-events-none absolute -right-40 -top-40 h-[38rem] w-[38rem] rounded-full opacity-50 blur-3xl"
-          style={{ background: "radial-gradient(circle, rgba(211,152,88,0.18), transparent 60%)" }}
+          className="pointer-events-none absolute -right-40 -top-40 h-[38rem] w-[38rem] rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(circle, rgba(176,42,41,0.18), transparent 65%)" }}
         />
-        <div className="mx-auto grid max-w-[1400px] items-center gap-8 px-5 pb-10 pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:pt-16">
+        <div className="mx-auto grid max-w-[1440px] items-center gap-8 pl-5 pr-0 pb-10 pt-10 lg:grid-cols-[1.05fr_0.95fr] lg:pl-8 lg:pr-0 lg:pt-14">
           {/* left — copy + need bar */}
-          <div className="relative z-10">
+          <div className="relative z-10 pr-5 lg:pr-4">
             <p className="reveal stamp" style={{ animationDelay: "80ms" }}>
               WebFusion 2.0 · A campus lending circle
             </p>
@@ -76,7 +76,7 @@ export default function Hero() {
             </h1>
 
             <p
-              className="reveal mt-6 max-w-md text-lg leading-relaxed text-champagne/65"
+              className="reveal mt-6 max-w-md text-lg leading-relaxed text-champagne/75"
               style={{ animationDelay: "440ms" }}
             >
               Why buy what someone nearby already has? Describe what you need — the desk
@@ -90,12 +90,12 @@ export default function Hero() {
                   e.preventDefault();
                   run(text);
                 }}
-                className="group flex items-center gap-2 rounded-2xl border border-[color:var(--color-line-strong)] bg-coffee/80 p-2 backdrop-blur transition-colors focus-within:border-whiskey/60"
+                className="group flex items-center gap-2 rounded-2xl border border-[color:var(--color-line-strong)] bg-white p-2 shadow-sm transition-colors focus-within:border-whiskey"
               >
                 <span className="pl-3 text-whiskey">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                    <path d="M8 8l1.5 4.5L14 14l-4.5 1.5L8 20l-1.5-4.5L2 14l4.5-1.5z" fill="currentColor" opacity="0.9" transform="translate(4 -1) scale(0.7)" />
+                    <path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    <path d="M8 8l1.5 4.5L14 14l-4.5 1.5L8 20l-1.5-4.5L2 14l4.5-1.5z" fill="currentColor" opacity="0.95" transform="translate(4 -1) scale(0.7)" />
                   </svg>
                 </span>
                 <input
@@ -103,12 +103,11 @@ export default function Hero() {
                   onChange={(e) => setText(e.target.value)}
                   placeholder="I need to make a reel for my club event tomorrow…"
                   aria-label="Describe what you need"
-                  className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-champagne placeholder:text-champagne/35 focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-champagne placeholder:text-champagne/45 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  data-cursor
-                  className="shrink-0 rounded-xl bg-whiskey px-5 py-2.5 font-medium text-balsamico transition-all duration-300 hover:brightness-110"
+                  className="shrink-0 rounded-xl bg-whiskey px-5 py-2.5 font-medium text-[#f6f0d8] shadow-sm transition-all duration-300 hover:brightness-110"
                 >
                   Find
                 </button>
@@ -118,12 +117,11 @@ export default function Hero() {
                 {EXAMPLES.map((ex) => (
                   <button
                     key={ex}
-                    data-cursor
                     onClick={() => {
                       setText(ex);
                       run(ex);
                     }}
-                    className="rounded-full border border-[color:var(--color-line)] px-3 py-1.5 text-xs text-champagne/55 transition-colors hover:border-whiskey/50 hover:text-whiskey"
+                    className="rounded-full border border-[color:var(--color-line-strong)] bg-white/50 px-3 py-1.5 text-xs text-champagne/70 transition-colors hover:border-whiskey hover:text-whiskey"
                   >
                     {ex.length > 42 ? ex.slice(0, 40) + "…" : ex}
                   </button>
@@ -132,40 +130,17 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* right — floating custody composition */}
-          <div className="relative h-[26rem] lg:h-[34rem]" aria-hidden>
-            {/* rotating custody tag */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-              <div className="h-[22rem] w-[22rem] rounded-full border border-dashed border-whiskey/20 lg:h-[28rem] lg:w-[28rem]" />
-            </div>
-            <svg
-              className="absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 spin-slow lg:h-[32rem] lg:w-[32rem]"
-              viewBox="0 0 300 300"
-            >
-              <defs>
-                <path id="circle" d="M150,150 m-118,0 a118,118 0 1,1 236,0 a118,118 0 1,1 -236,0" />
-              </defs>
-              <text className="fill-champagne/30 font-mono uppercase" style={{ fontSize: 9, letterSpacing: 6 }}>
-                <textPath href="#circle">
-                  · discover · borrow · hand over · return · inspect · settle · rate ·
-                </textPath>
-              </text>
-            </svg>
-
-            <div className="reveal absolute bottom-6 left-2 z-10 w-[42%] max-w-[190px] lg:bottom-10" style={{ animationDelay: "820ms" }}>
-              <Image src="/assets/tripod.png" alt="" width={220} height={420} className="h-auto w-full drop-shadow-2xl" priority />
-            </div>
-            <div className="reveal absolute right-0 top-6 z-20 w-[74%] max-w-[420px] float-y" style={{ animationDelay: "700ms" }}>
-              <Image src="/assets/camera.png" alt="" width={592} height={494} className="h-auto w-full drop-shadow-2xl" priority />
-            </div>
-
-            {/* floating custody tag chip */}
-            <div className="reveal absolute right-6 top-2 z-30 rotate-[6deg]" style={{ animationDelay: "980ms" }}>
-              <div className="tag-card px-3 py-2">
-                <span className="tag-hole -left-1 top-1/2 -translate-y-1/2" />
-                <p className="stamp !text-[0.55rem]">In circulation</p>
-                <p className="tnum text-sm text-champagne">28 items · 6 blocks</p>
-              </div>
+          {/* right — seamlessly blended hero image stuck to right wall (no borders/boxes) */}
+          <div className="relative flex h-[22rem] w-full items-center justify-end overflow-hidden sm:h-[28rem] lg:h-[36rem]">
+            <div className="relative h-full w-full [mask-image:linear-gradient(to_left,black_65%,transparent_100%),linear-gradient(to_top,black_85%,transparent_100%)] [mask-composite:intersect]">
+              <Image
+                src="/assets/hero-electronics-transparent.png"
+                alt="Shared campus electronics, modules, tools, and technical books"
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover object-right mix-blend-multiply opacity-95"
+              />
             </div>
           </div>
         </div>

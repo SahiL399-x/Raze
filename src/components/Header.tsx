@@ -49,18 +49,18 @@ export default function Header() {
   const user = getUser(currentUserId);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[color:var(--color-line)] bg-balsamico/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[color:var(--color-line)] bg-[#f6f0d8]/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-5 py-3 lg:px-8">
         {/* wordmark */}
-        <Link href="/" className="group flex items-center gap-2.5" data-cursor>
-          <span className="grid h-8 w-8 place-items-center rounded-full border border-whiskey/50 text-whiskey">
+        <Link href="/" className="group flex items-center gap-2.5">
+          <span className="grid h-8 w-8 place-items-center rounded-full border border-whiskey/50 text-whiskey transition-colors group-hover:bg-whiskey group-hover:text-[#f6f0d8]">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M12 3a9 9 0 1 0 9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity="0.4" />
+              <path d="M12 3a9 9 0 1 0 9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity="0.4" />
               <circle cx="12" cy="12" r="2.4" fill="currentColor" />
             </svg>
           </span>
-          <span className="font-display text-[1.15rem] leading-none text-champagne">Campus&nbsp;Circular</span>
+          <span className="font-display text-[1.2rem] leading-none text-champagne">Campus&nbsp;Circular</span>
         </Link>
 
         {/* nav */}
@@ -71,10 +71,9 @@ export default function Header() {
               <Link
                 key={n.href}
                 href={n.href}
-                data-cursor
                 className={cx(
                   "rounded-full px-3.5 py-1.5 text-sm transition-colors duration-300",
-                  active ? "text-whiskey" : "text-champagne/55 hover:text-champagne",
+                  active ? "font-semibold text-whiskey bg-whiskey/10" : "text-champagne/75 hover:text-champagne hover:bg-champagne/5",
                 )}
               >
                 {n.label}
@@ -87,13 +86,12 @@ export default function Header() {
           {/* dev clock control */}
           <div className="relative" ref={clockRef}>
             <button
-              data-cursor
               onClick={() => setDevOpen((v) => !v)}
               className={cx(
-                "hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs sm:flex",
+                "hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs sm:flex transition-colors",
                 clockOffset > 0
-                  ? "border-overdue/50 text-overdue"
-                  : "border-[color:var(--color-line-strong)] text-champagne/70 hover:text-whiskey",
+                  ? "border-whiskey text-whiskey bg-whiskey/10 font-medium"
+                  : "border-[color:var(--color-line-strong)] text-champagne/80 hover:border-whiskey hover:text-whiskey",
               )}
               title="Simulated campus clock"
             >
@@ -104,30 +102,28 @@ export default function Header() {
               <span className="tnum">{clockLabel(now)}</span>
             </button>
             {devOpen && (
-              <div className="absolute right-0 top-11 w-60 rounded-2xl border border-[color:var(--color-line-strong)] bg-coffee p-3 shadow-2xl">
-                <p className="stamp mb-2">Demo clock</p>
-                <p className="mb-3 text-xs text-champagne/60">
+              <div className="absolute right-0 top-11 w-64 rounded-2xl border border-[color:var(--color-line-strong)] bg-white p-4 shadow-2xl">
+                <p className="stamp mb-2 text-whiskey">Demo clock</p>
+                <p className="mb-3 text-xs text-champagne/70 leading-relaxed">
                   Advance time to trigger overdue returns, late fees and settlement.
                 </p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {[6, 24, 72].map((h) => (
                     <button
                       key={h}
-                      data-cursor
                       onClick={() => fastForward(h)}
-                      className="rounded-lg border border-[color:var(--color-line)] py-1.5 text-xs text-champagne hover:border-whiskey hover:text-whiskey"
+                      className="rounded-lg border border-[color:var(--color-line)] py-1.5 text-xs font-medium text-champagne hover:border-whiskey hover:text-whiskey hover:bg-whiskey/5 transition-colors"
                     >
                       +{h < 24 ? `${h}h` : `${h / 24}d`}
                     </button>
                   ))}
                 </div>
                 <button
-                  data-cursor
                   onClick={() => {
                     resetDemo();
                     setDevOpen(false);
                   }}
-                  className="mt-3 w-full rounded-lg border border-overdue/40 py-1.5 text-xs text-overdue hover:bg-overdue/10"
+                  className="mt-3 w-full rounded-lg border border-whiskey/40 py-1.5 text-xs font-medium text-whiskey hover:bg-whiskey/10 transition-colors"
                 >
                   Reset demo data
                 </button>
@@ -137,10 +133,9 @@ export default function Header() {
 
           {/* AI settings */}
           <button
-            data-cursor
             onClick={() => setAiOpen(true)}
             title="AI enrichment settings"
-            className="hidden h-9 w-9 place-items-center rounded-full border border-[color:var(--color-line-strong)] text-champagne/60 hover:text-whiskey sm:grid"
+            className="hidden h-9 w-9 place-items-center rounded-full border border-[color:var(--color-line-strong)] text-champagne/70 hover:border-whiskey hover:text-whiskey sm:grid transition-colors"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -149,15 +144,14 @@ export default function Header() {
           </button>
 
           {/* role switcher */}
-          <div className="flex items-center rounded-full border border-[color:var(--color-line-strong)] p-0.5">
+          <div className="flex items-center rounded-full border border-[color:var(--color-line-strong)] bg-white/60 p-0.5">
             {ROLES.map((r) => (
               <button
                 key={r.key}
-                data-cursor
                 onClick={() => setRole(r.key)}
                 className={cx(
                   "rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-300",
-                  role === r.key ? "bg-whiskey text-balsamico" : "text-champagne/60 hover:text-champagne",
+                  role === r.key ? "bg-whiskey text-[#f6f0d8] shadow-sm" : "text-champagne/70 hover:text-champagne",
                 )}
               >
                 {r.label}
@@ -166,7 +160,7 @@ export default function Header() {
           </div>
 
           {user && (
-            <Link href={`/profile/${user.id}`} data-cursor className="hidden md:block">
+            <Link href={`/profile/${user.id}`} className="hidden md:block">
               <Avatar initials={user.avatar ?? initials(user.name)} size={36} />
             </Link>
           )}

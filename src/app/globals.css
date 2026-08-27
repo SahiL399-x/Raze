@@ -2,31 +2,29 @@
 
 /* ============================================================
    CAMPUS CIRCULAR — design tokens
-   Palette (user-provided, roasted/luxury):
-     Balsamico   #150C0C  app ground (deepest)
-     Burnt Coffee#34150F  surfaces / panels
-     Champagne   #EACEAA  paper / primary light text
-     Whiskey Sour#D39858  primary accent / "in custody"
-     Honey Garlic#85431E  secondary accent / rules / stamps
-   Semantic (added, muted to live in the warm world):
-     Overdue     #B23A2E  brick red
-     Settled     #5E7A4F  dusty olive
+   Palette (Custom Warm Editorial):
+     Burnt Umber   #6D120B  deep accent / dark contrast / badges
+     Redwood       #B02A29  eye-catching primary accent / buttons / active states
+     Macadamia     #F6F0D8  majority app ground (warm creamy paper base)
+     Cool Blue     #113047  primary dark text & high-contrast headers
+     Light Grayish #7390B9  subtle secondary text / neutral chips / rules
    ============================================================ */
 
 @theme {
-  --color-balsamico: #150c0c;
-  --color-coffee: #34150f;
-  --color-coffee-2: #431e14;
-  --color-champagne: #eacea9;
-  --color-whiskey: #d39858;
-  --color-honey: #85431e;
+  --color-balsamico: #f6f0d8;
+  --color-coffee: #ffffff;
+  --color-coffee-2: #ede6cb;
+  --color-champagne: #113047;
+  --color-whiskey: #b02a29;
+  --color-honey: #6d120b;
+  --color-slate: #7390b9;
 
-  --color-custody: #d39858;
-  --color-overdue: #b23a2e;
-  --color-settled: #5e7a4f;
+  --color-custody: #b02a29;
+  --color-overdue: #b02a29;
+  --color-settled: #113047;
 
-  --color-line: rgba(234, 206, 169, 0.14);
-  --color-line-strong: rgba(234, 206, 169, 0.26);
+  --color-line: rgba(17, 48, 71, 0.12);
+  --color-line-strong: rgba(17, 48, 71, 0.24);
 
   --font-display: var(--font-malden);
   --font-serif: var(--font-fraunces);
@@ -35,12 +33,12 @@
 }
 
 :root {
-  /* functional text tokens (champagne at varying presence) */
-  --text-1: #eacea9;
-  --text-2: rgba(234, 206, 169, 0.66);
-  --text-3: rgba(234, 206, 169, 0.42);
+  /* functional text tokens (Cool Blue at varying presence) */
+  --text-1: #113047;
+  --text-2: rgba(17, 48, 71, 0.75);
+  --text-3: rgba(17, 48, 71, 0.50);
 
-  /* custom easing — no default ease/linear anywhere */
+  /* custom easing */
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-expo-io: cubic-bezier(0.87, 0, 0.13, 1);
@@ -74,8 +72,8 @@ body {
 
 /* branded selection */
 ::selection {
-  background: var(--color-whiskey);
-  color: var(--color-balsamico);
+  background: #b02a29;
+  color: #f6f0d8;
 }
 
 /* custom scrollbar */
@@ -86,14 +84,14 @@ body {
   background: var(--color-balsamico);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-honey);
+  background: #7390b9;
   border: 2px solid var(--color-balsamico);
   border-radius: 999px;
 }
 
 /* visible, on-brand focus */
 :focus-visible {
-  outline: 2px solid var(--color-whiskey);
+  outline: 2px solid #b02a29;
   outline-offset: 3px;
   border-radius: 3px;
 }
@@ -122,7 +120,7 @@ button {
   text-transform: uppercase;
   letter-spacing: 0.28em;
   font-size: 0.66rem;
-  color: var(--color-whiskey);
+  color: #b02a29;
 }
 
 /* hairline ledger rule */
@@ -137,6 +135,7 @@ button {
   background: var(--color-coffee);
   border: 1px solid var(--color-line);
   border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(17, 48, 71, 0.05), 0 1px 2px rgba(17, 48, 71, 0.03);
 }
 
 /* punched hole for luggage tags */
@@ -195,7 +194,7 @@ button {
   animation: rise 0.9s var(--ease-expo) forwards, float-y 7s var(--ease-expo) 1.2s infinite;
 }
 
-/* reveal-on-scroll (toggled by IntersectionObserver) */
+/* reveal-on-scroll */
 .io {
   opacity: 0;
   transform: translate3d(0, 28px, 0);
@@ -205,53 +204,6 @@ button {
 .io.in {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-}
-
-/* ---- custom cursor ---- */
-.has-cursor,
-.has-cursor a,
-.has-cursor button,
-.has-cursor [data-cursor] {
-  cursor: none;
-}
-.cursor-dot,
-.cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  z-index: 9999;
-  border-radius: 999px;
-  margin-left: -3px;
-  margin-top: -3px;
-}
-.cursor-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--color-whiskey);
-}
-.cursor-ring {
-  width: 30px;
-  height: 30px;
-  margin-left: -15px;
-  margin-top: -15px;
-  border: 1.5px solid var(--color-whiskey);
-  transition: width 0.25s var(--ease-expo), height 0.25s var(--ease-expo),
-    margin 0.25s var(--ease-expo), background 0.25s var(--ease-expo), opacity 0.25s;
-  opacity: 0.7;
-}
-.cursor-ring.cursor-lg {
-  width: 54px;
-  height: 54px;
-  margin-left: -27px;
-  margin-top: -27px;
-  background: rgba(211, 152, 88, 0.12);
-}
-@media (hover: none), (pointer: coarse) {
-  .cursor-dot,
-  .cursor-ring {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

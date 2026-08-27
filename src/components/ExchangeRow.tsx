@@ -27,11 +27,11 @@ export default function ExchangeRow({ exchange, index = 0 }: { exchange: Exchang
       className="io flex items-center gap-4 rounded-2xl border border-[color:var(--color-line)] bg-coffee p-3 transition-all duration-400 hover:-translate-y-0.5 hover:border-whiskey/40"
       style={{ transitionDelay: `${(index % 6) * 50}ms` }}
     >
-      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-balsamico">
+      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-coffee-2">
         {r.image ? (
-          <Image src={r.image} alt="" fill sizes="80px" className="object-contain p-2" />
+          <Image src={r.image} alt="" fill sizes="80px" className="object-contain p-1.5" />
         ) : (
-          <div className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 30% 20%, ${r.swatch}, var(--color-balsamico))` }} />
+          <div className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 30% 20%, ${r.swatch}, var(--color-coffee-2))` }} />
         )}
       </div>
 

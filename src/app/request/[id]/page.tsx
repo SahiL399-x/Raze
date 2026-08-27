@@ -1,61 +1,69 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
+import { useState } from "react";
 import { useStore } from "@/store/useStore";
+import { inr, clockLabel } from "@/lib/util";
 import { computeCharges } from "@/lib/pricing";
-import { inr, clockLabel, cx } from "@/lib/util";
-import { HOUR, DAY } from "@/data/seed";
 import { Button, Stamp, Avatar } from "@/components/ui";
 import ChargesBreakdown from "@/components/ChargesBreakdown";
-
-type Step = "agree" | "paying" | "done";
+import type { User } from "@/lib/types";
 
 export default function RequestPage() {
   const params = useParams();
+  const search = useSearchParams();
   const router = useRouter();
   const id = params.id as string;
 
-  const resource = useStore((s) => s.getResource(id));
+  const getResource = useStore((s) => s.getResource);
   const getUser = useStore((s) => s.getUser);
-  const config = useStore((s) => s.config);
   const currentUserId = useStore((s) => s.currentUserId);
+  const config = useStore((s) => s.config);
   const now = useStore((s) => s.now());
   const createExchange = useStore((s) => s.createExchange);
 
-  const [units, setUnits] = useState(resource?.pricing.model === "daily" ? 2 : 4);
+  const initialUnits = parseInt(search.get("units") || "1", 10) || 1;
+  const [units, setUnits] = useState(initialUnits);
   const [agreed, setAgreed] = useState(false);
-  const [step, setStep] = useState<Step>("agree");
+  const [step, setStep] = useState<"agree" | "paying" | "done">("agree");
   const [newId, setNewId] = useState<string | null>(null);
 
-  const charges = useMemo(
-    () => (resource ? computeCharges(resource, units, config) : null),
-    [resource, units, config],
-  );
+  const resource = getResource(id);
+  const borrower = getUser(currentUserId);
+  const owner = resource ? getUser(resource.ownerId) : undefined;
 
-  if (!resource || !charges) {
+  if (!resource || !borrower || !owner) {
     return (
       <div className="mx-auto max-w-lg px-5 py-32 text-center">
-        <p className="font-display text-4xl text-champagne">Resource not found</p>
+        <p className="font-display text-4xl text-champagne">Item not found</p>
         <Button href="/browse" className="mt-6">Back to browse</Button>
       </div>
     );
   }
 
-  const owner = getUser(resource.ownerId)!;
-  const borrower = getUser(currentUserId)!;
   const isDaily = resource.pricing.model === "daily";
   const unitWord = isDaily ? "day" : "hour";
-  const from = now;
-  const to = now + units * (isDaily ? DAY : HOUR);
+  const durationMs = units * (isDaily ? 24 * 3600000 : 3600000);
+  const from = now + 2 * 3600000;
+  const to = from + durationMs;
+  const charges = computeCharges(resource, units, config);
   const ownsIt = resource.ownerId === currentUserId;
 
   function confirm() {
+    if (!agreed || ownsIt || !resource || !borrower) return;
+    const rId = resource.id;
+    const bId = borrower.id;
     setStep("paying");
     setTimeout(() => {
-      const eid = createExchange({ resourceId: resource!.id, borrowerId: currentUserId, charges: charges!, from, to });
-      setNewId(eid);
+      const exId = createExchange({
+        resourceId: rId,
+        borrowerId: bId,
+        charges,
+        from,
+        to,
+      });
+      setNewId(exId);
       setStep("done");
     }, 1100);
   }
@@ -64,12 +72,12 @@ export default function RequestPage() {
     <div className="mx-auto max-w-[1100px] px-5 py-10 lg:px-8">
       <Stamp>Borrowing agreement</Stamp>
       <h1 className="mt-2 font-display text-5xl leading-none text-champagne">Confirm the terms</h1>
-      <p className="mt-3 max-w-xl text-champagne/55">
+      <p className="mt-3 max-w-xl text-champagne/75 leading-relaxed">
         Review the resource, duration, charges and responsibilities. Nothing is requested until you confirm.
       </p>
 
       {ownsIt && (
-        <div className="mt-6 rounded-xl border border-whiskey/30 bg-whiskey/5 p-4 text-sm text-whiskey">
+        <div className="mt-6 rounded-xl border border-whiskey/40 bg-whiskey/10 p-4 text-sm font-medium text-whiskey">
           You’re viewing this as the owner. Switch to the <b>Borrower</b> role in the header to request it.
         </div>
       )}
@@ -81,21 +89,21 @@ export default function RequestPage() {
           <div className="tag-card p-5">
             <span className="tag-hole -left-1.5 top-6" />
             <div className="flex items-center gap-4">
-              <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-balsamico">
+              <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-coffee-2">
                 {resource.image ? (
-                  <Image src={resource.image} alt="" fill sizes="96px" className="object-contain p-2" />
+                  <Image src={resource.image} alt="" fill sizes="96px" className="object-contain p-1.5" />
                 ) : (
-                  <div className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 30% 20%, ${resource.swatch}, var(--color-balsamico))` }} />
+                  <div className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 30% 20%, ${resource.swatch}, var(--color-coffee-2))` }} />
                 )}
               </div>
               <div>
-                <h2 className="font-serif-face text-xl text-champagne">{resource.title}</h2>
-                <p className="text-xs text-champagne/50">{resource.category} · {resource.condition} condition</p>
+                <h2 className="font-serif-face text-xl text-champagne font-medium">{resource.title}</h2>
+                <p className="text-xs text-champagne/70">{resource.category} · {resource.condition} condition</p>
               </div>
             </div>
-            <div className="mt-4 flex items-center justify-between rounded-xl border border-[color:var(--color-line)] bg-balsamico/40 p-3">
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-[color:var(--color-line)] bg-coffee-2 p-3">
               <Party role="Owner" user={owner} />
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-whiskey"><path d="M4 12h16M14 6l6 6-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-whiskey"><path d="M4 12h16M14 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
               <Party role="Borrower" user={borrower} align="right" />
             </div>
           </div>
@@ -105,13 +113,13 @@ export default function RequestPage() {
             <Stamp>Duration</Stamp>
             <div className="mt-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <button data-cursor onClick={() => setUnits((u) => Math.max(1, u - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[color:var(--color-line-strong)] text-champagne hover:border-whiskey hover:text-whiskey" disabled={step !== "agree"}>−</button>
-                <span className="tnum w-24 text-center text-2xl text-champagne">{units} {unitWord}{units > 1 ? "s" : ""}</span>
-                <button data-cursor onClick={() => setUnits((u) => Math.min(isDaily ? 14 : 24, u + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[color:var(--color-line-strong)] text-champagne hover:border-whiskey hover:text-whiskey" disabled={step !== "agree"}>+</button>
+                <button onClick={() => setUnits((u) => Math.max(1, u - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[color:var(--color-line-strong)] text-champagne hover:border-whiskey hover:text-whiskey transition-colors" disabled={step !== "agree"}>−</button>
+                <span className="tnum w-24 text-center text-2xl font-bold text-champagne">{units} {unitWord}{units > 1 ? "s" : ""}</span>
+                <button onClick={() => setUnits((u) => Math.min(isDaily ? 14 : 24, u + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-[color:var(--color-line-strong)] text-champagne hover:border-whiskey hover:text-whiskey transition-colors" disabled={step !== "agree"}>+</button>
               </div>
-              <div className="text-right text-xs text-champagne/50">
-                <p>from <span className="tnum text-champagne/80">{clockLabel(from)}</span></p>
-                <p>return by <span className="tnum text-whiskey">{clockLabel(to)}</span></p>
+              <div className="text-right text-xs text-champagne/70">
+                <p>from <span className="tnum font-medium text-champagne">{clockLabel(from)}</span></p>
+                <p>return by <span className="tnum font-bold text-whiskey">{clockLabel(to)}</span></p>
               </div>
             </div>
           </div>
@@ -121,15 +129,15 @@ export default function RequestPage() {
             <Stamp>Your responsibilities</Stamp>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {[...resource.borrowingConditions, "Return by the deadline to avoid late fees", "Report any damage honestly on return"].map((c) => (
-                <li key={c} className="flex items-start gap-2 text-sm text-champagne/70">
+                <li key={c} className="flex items-start gap-2 text-sm text-champagne/85">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" className="mt-1 shrink-0 text-whiskey"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   {c}
                 </li>
               ))}
             </ul>
-            <div className="mt-4 rounded-lg border border-[color:var(--color-line)] bg-balsamico/40 p-3 text-xs text-champagne/50">
-              Late fee <span className="tnum text-champagne/80">{inr(resource.pricing.lateFeePerHour)}/hr</span> after a {config.lateFeeGraceHours}-hour grace ·
-              Replacement value <span className="tnum text-champagne/80">{inr(resource.pricing.replacementValue)}</span>
+            <div className="mt-4 rounded-lg border border-[color:var(--color-line)] bg-coffee-2 p-3 text-xs text-champagne/70 leading-relaxed">
+              Late fee <span className="tnum font-semibold text-champagne">{inr(resource.pricing.lateFeePerHour)}/hr</span> after a {config.lateFeeGraceHours}-hour grace ·
+              Replacement value <span className="tnum font-semibold text-champagne">{inr(resource.pricing.replacementValue)}</span>
             </div>
           </div>
         </div>
@@ -143,9 +151,9 @@ export default function RequestPage() {
 
           {step === "agree" && (
             <>
-              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[color:var(--color-line)] bg-coffee p-3" data-cursor>
+              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[color:var(--color-line)] bg-white p-3.5 shadow-sm">
                 <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[color:var(--color-whiskey)]" />
-                <span className="text-sm text-champagne/70">
+                <span className="text-sm text-champagne/85 leading-relaxed">
                   I agree to the borrowing agreement — the charge and platform fee are non-refundable, and the deposit is refundable on safe, on-time return.
                 </span>
               </label>
@@ -156,20 +164,20 @@ export default function RequestPage() {
           )}
 
           {step === "paying" && (
-            <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-[color:var(--color-line-strong)] bg-coffee p-6 text-champagne/70">
+            <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-[color:var(--color-line-strong)] bg-white p-6 text-champagne/85 font-medium">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-whiskey border-t-transparent" />
               Authorising simulated payment…
             </div>
           )}
 
           {step === "done" && newId && (
-            <div className="mt-4 rounded-xl border border-settled/40 bg-settled/5 p-5 text-center">
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-settled/15 text-settled">
+            <div className="mt-4 rounded-xl border border-champagne/30 bg-champagne/5 p-5 text-center">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-champagne/15 text-champagne">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </div>
-              <p className="mt-3 font-serif-face text-lg text-champagne">Request sent & paid</p>
-              <p className="mt-1 text-xs text-champagne/50">Receipt <span className="tnum">#{newId.toUpperCase()}</span> · awaiting owner acceptance</p>
-              <Button onClick={() => router.push(`/exchanges/${newId}`)} className="mt-4 w-full">
+              <p className="mt-3 font-serif-face text-lg text-champagne font-medium">Request sent & paid</p>
+              <p className="mt-1 text-xs text-champagne/70 font-mono">Exchange #{newId}</p>
+              <Button href={`/exchanges/${newId}`} size="md" className="mt-4 w-full">
                 Track this exchange →
               </Button>
             </div>
@@ -180,13 +188,13 @@ export default function RequestPage() {
   );
 }
 
-function Party({ role, user, align = "left" }: { role: string; user: { name: string; avatar: string }; align?: "left" | "right" }) {
+function Party({ role, user, align = "left" }: { role: string; user: User; align?: "left" | "right" }) {
   return (
-    <div className={cx("flex items-center gap-2", align === "right" && "flex-row-reverse text-right")}>
-      <Avatar initials={user.avatar} size={34} />
+    <div className={`flex items-center gap-2.5 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
+      <Avatar initials={user.avatar} size={36} />
       <div>
-        <p className="text-[0.62rem] uppercase tracking-widest text-champagne/40">{role}</p>
-        <p className="text-sm text-champagne">{user.name}</p>
+        <p className="stamp !text-[0.55rem]">{role}</p>
+        <p className="font-serif-face text-sm text-champagne font-medium">{user.name}</p>
       </div>
     </div>
   );

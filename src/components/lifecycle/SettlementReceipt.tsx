@@ -9,7 +9,7 @@ export default function SettlementReceipt({ exchange, settlement }: { exchange: 
     <div className="tag-card overflow-hidden p-6">
       <div className="flex items-center justify-between">
         <Stamp>Settlement receipt</Stamp>
-        <span className="tnum text-[0.65rem] text-champagne/40">#{exchange.id.toUpperCase()}</span>
+        <span className="tnum text-[0.65rem] font-medium text-champagne/60">#{exchange.id.toUpperCase()}</span>
       </div>
 
       <div className="mt-4 space-y-2.5">
@@ -33,12 +33,12 @@ export default function SettlementReceipt({ exchange, settlement }: { exchange: 
         <Line label="Deposit refunded to borrower" value={settlement.depositRefunded} tone="good" sign="+" strong />
       </div>
 
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-settled/30 bg-settled/5 p-4">
+      <div className="mt-4 flex items-center justify-between rounded-xl border border-champagne/30 bg-champagne/8 p-4">
         <div>
-          <p className="text-sm text-champagne">Net to owner</p>
-          <p className="text-[0.7rem] text-champagne/45">charge + late fee + recovered damage</p>
+          <p className="text-sm font-semibold text-champagne">Net to owner</p>
+          <p className="text-[0.72rem] text-champagne/65">charge + late fee + recovered damage</p>
         </div>
-        <p className="tnum text-2xl text-settled">{inr(settlement.netToOwner)}</p>
+        <p className="tnum text-2xl font-bold text-champagne">{inr(settlement.netToOwner)}</p>
       </div>
     </div>
   );
@@ -59,11 +59,11 @@ function Line({
   muted?: boolean;
   strong?: boolean;
 }) {
-  const color = tone === "bad" ? "text-overdue" : tone === "good" ? "text-settled" : "text-champagne";
+  const color = tone === "bad" ? "text-whiskey font-bold" : tone === "good" ? "text-champagne font-bold" : "text-champagne font-medium";
   return (
     <div className="flex items-center justify-between">
-      <span className={muted ? "text-sm text-champagne/50" : "text-sm text-champagne/80"}>{label}</span>
-      <span className={`tnum text-sm ${color} ${strong ? "font-bold" : ""}`}>
+      <span className={muted ? "text-sm text-champagne/70" : "text-sm font-medium text-champagne"}>{label}</span>
+      <span className={`tnum text-sm ${color} ${strong ? "font-bold text-base" : ""}`}>
         {sign}
         {inr(value)}
       </span>

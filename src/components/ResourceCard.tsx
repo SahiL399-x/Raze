@@ -17,11 +17,11 @@ export default function ResourceCard({ resource, index = 0 }: { resource: Resour
       href={`/resource/${resource.id}`}
       data-cursor
       data-io
-      className="io group relative flex flex-col overflow-hidden rounded-2xl border border-[color:var(--color-line)] bg-coffee transition-all duration-500 hover:-translate-y-1 hover:border-whiskey/40"
+      className="io group relative flex flex-col overflow-hidden rounded-2xl border border-[color:var(--color-line)] bg-coffee transition-all duration-500 hover:-translate-y-1 hover:border-whiskey/40 hover:shadow-lg"
       style={{ transitionDelay: `${(index % 4) * 60}ms` }}
     >
       {/* image / swatch */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-balsamico">
+      <div className="relative aspect-[4/3] overflow-hidden bg-coffee-2">
         {resource.image ? (
           <Image
             src={resource.image}
@@ -29,20 +29,20 @@ export default function ResourceCard({ resource, index = 0 }: { resource: Resour
             fill
             sizes="(max-width:768px) 100vw, 320px"
             className={cx(
-              "object-contain p-6 transition-transform duration-700 group-hover:scale-105",
+              "object-contain p-3.5 transition-transform duration-500 group-hover:scale-105",
               unavailable && "opacity-40 grayscale",
             )}
           />
         ) : (
           <div
             className="absolute inset-0 grid place-items-center"
-            style={{ background: `radial-gradient(120% 120% at 30% 20%, ${resource.swatch}, var(--color-balsamico))` }}
+            style={{ background: `radial-gradient(120% 120% at 30% 20%, ${resource.swatch}, var(--color-coffee-2))` }}
           >
-            <span className="font-display text-5xl text-champagne/25">{resource.title.split(" ")[0]}</span>
+            <span className="font-display text-5xl text-champagne/15">{resource.title.split(" ")[0]}</span>
           </div>
         )}
         <div className="absolute left-3 top-3">
-          <span className="rounded-full border border-[color:var(--color-line-strong)] bg-balsamico/70 px-2.5 py-0.5 text-[0.65rem] uppercase tracking-widest text-champagne/70 backdrop-blur">
+          <span className="rounded-full border border-[color:var(--color-line-strong)] bg-white/80 px-2.5 py-0.5 text-[0.65rem] uppercase tracking-widest text-champagne/70 backdrop-blur">
             {resource.category}
           </span>
         </div>
@@ -55,7 +55,7 @@ export default function ResourceCard({ resource, index = 0 }: { resource: Resour
         )}
       </div>
 
-      {/* body */}
+      {/* body — all details below the image */}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-serif-face text-[1.05rem] leading-tight text-champagne">{resource.title}</h3>

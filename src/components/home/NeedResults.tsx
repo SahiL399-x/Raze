@@ -11,11 +11,11 @@ import MatchBreakdown, { ScoreRing } from "@/components/MatchBreakdown";
 function ItemThumb({ scored }: { scored: ScoredResource }) {
   const r = scored.resource;
   return (
-    <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-balsamico">
+    <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-coffee-2">
       {r.image ? (
-        <Image src={r.image} alt={r.title} fill sizes="96px" className="object-contain p-2" />
+        <Image src={r.image} alt={r.title} fill sizes="96px" className="object-contain p-1.5" />
       ) : (
-        <div className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 30% 20%, ${r.swatch}, var(--color-balsamico))` }} />
+        <div className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 30% 20%, ${r.swatch}, var(--color-coffee-2))` }} />
       )}
     </div>
   );
@@ -61,7 +61,7 @@ function SlotCard({ slot, index }: { slot: BundleSlot; index: number }) {
             </div>
           </div>
 
-          <div className="my-4 rounded-xl border border-[color:var(--color-line)] bg-balsamico/40 p-3">
+          <div className="my-4 rounded-xl border border-[color:var(--color-line)] bg-coffee-2/60 p-3">
             <p className="stamp mb-2">Why this match</p>
             <MatchBreakdown scored={primary} />
           </div>
@@ -147,7 +147,7 @@ const NeedResults = forwardRef<HTMLDivElement, { rec: Recommendation; aiNote?: s
           </div>
         </div>
         {parsed.intent && total > 0 && (
-          <div className="rounded-2xl border border-[color:var(--color-line-strong)] bg-coffee px-5 py-3 text-right">
+          <div className="rounded-2xl border border-[color:var(--color-line-strong)] bg-white px-5 py-3 text-right">
             <p className="text-[0.7rem] uppercase tracking-widest text-champagne/45">Bundle / day</p>
             <p className="tnum text-2xl text-whiskey">{inr(total)}</p>
           </div>

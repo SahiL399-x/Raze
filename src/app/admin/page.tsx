@@ -26,7 +26,7 @@ function AdminLogin({ onPass }: { onPass: () => void }) {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.6" /><path d="M8 11V8a4 4 0 018 0v3" stroke="currentColor" strokeWidth="1.6" /></svg>
         </div>
         <h1 className="mt-5 font-display text-3xl text-champagne">Circulation Desk</h1>
-        <p className="mt-1 text-sm text-champagne/50">Administrator access only.</p>
+        <p className="mt-1 text-sm text-champagne/70">Administrator access only.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -41,15 +41,15 @@ function AdminLogin({ onPass }: { onPass: () => void }) {
             onChange={(e) => { setCode(e.target.value); setErr(false); }}
             placeholder="Passcode"
             className={cx(
-              "w-full rounded-xl border bg-balsamico/40 p-3 text-champagne placeholder:text-champagne/30 focus:outline-none",
-              err ? "border-overdue" : "border-[color:var(--color-line-strong)] focus:border-whiskey/60",
+              "w-full rounded-xl border bg-white p-3 text-champagne placeholder:text-champagne/45 focus:outline-none",
+              err ? "border-whiskey" : "border-[color:var(--color-line-strong)] focus:border-whiskey",
             )}
           />
-          {err && <p className="mt-2 text-xs text-overdue">Incorrect passcode.</p>}
+          {err && <p className="mt-2 text-xs font-medium text-whiskey">Incorrect passcode.</p>}
           <Button type="submit" size="lg" className="mt-4 w-full">Sign in</Button>
         </form>
-        <p className="mt-4 rounded-lg border border-[color:var(--color-line)] bg-balsamico/40 p-2.5 text-center text-xs text-champagne/40">
-          Demo passcode: <span className="tnum text-whiskey">circular</span>
+        <p className="mt-4 rounded-lg border border-[color:var(--color-line-strong)] bg-coffee-2 p-2.5 text-center text-xs text-champagne/70">
+          Demo passcode: <span className="tnum font-semibold text-whiskey">circular</span>
         </p>
       </div>
     </div>
@@ -99,15 +99,14 @@ function AdminDashboard() {
           return (
             <button
               key={t}
-              data-cursor
               onClick={() => setTab(t)}
               className={cx(
                 "flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-colors",
-                tab === t ? "border-whiskey bg-whiskey/10 text-whiskey" : "border-[color:var(--color-line)] text-champagne/55 hover:text-champagne",
+                tab === t ? "border-whiskey bg-whiskey text-[#f6f0d8] font-medium shadow-sm" : "border-[color:var(--color-line-strong)] bg-white/60 text-champagne/75 hover:text-champagne hover:border-whiskey",
               )}
             >
               {t}
-              {badge > 0 && <span className="tnum grid h-4 min-w-4 place-items-center rounded-full bg-overdue px-1 text-[0.6rem] text-balsamico">{badge}</span>}
+              {badge > 0 && <span className="tnum grid h-4 min-w-4 place-items-center rounded-full bg-honey px-1 text-[0.6rem] text-white">{badge}</span>}
             </button>
           );
         })}
@@ -334,7 +333,7 @@ function ConfigField({ label, value, onChange }: { label: string; value: number;
         type="number"
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="tnum mt-1.5 w-full rounded-xl border border-[color:var(--color-line-strong)] bg-balsamico/40 p-2.5 text-champagne focus:border-whiskey/60 focus:outline-none"
+        className="tnum mt-1.5 w-full rounded-xl border border-[color:var(--color-line-strong)] bg-coffee-2/60 p-2.5 text-champagne focus:border-whiskey/60 focus:outline-none"
       />
     </label>
   );

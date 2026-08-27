@@ -21,7 +21,7 @@ export default function ImpactStrip() {
   ];
 
   return (
-    <section className="border-y border-[color:var(--color-line)] bg-coffee/40">
+    <section className="border-y border-[color:var(--color-line)] bg-white">
       <div className="mx-auto max-w-[1400px] px-5 py-8 lg:px-8">
         <div className="mb-5 flex items-center justify-between">
           <Stamp>Campus impact · live</Stamp>

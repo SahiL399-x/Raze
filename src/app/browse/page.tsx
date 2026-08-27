@@ -67,7 +67,7 @@ export default function BrowsePage() {
     <div className="mx-auto max-w-[1400px] px-5 py-10 lg:px-8">
       <Stamp>The catalogue</Stamp>
       <h1 className="mt-2 font-display text-5xl leading-none text-champagne md:text-6xl">Browse the shelves</h1>
-      <p className="mt-3 max-w-lg text-champagne/55">
+      <p className="mt-3 max-w-lg text-champagne/75 leading-relaxed">
         Everything currently in circulation across campus. Filter by category, condition and distance.
       </p>
 
@@ -78,18 +78,17 @@ export default function BrowsePage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search resources…"
-            className="min-w-[220px] flex-1 rounded-full border border-[color:var(--color-line-strong)] bg-coffee px-4 py-2.5 text-sm text-champagne placeholder:text-champagne/35 focus:border-whiskey/60 focus:outline-none"
+            className="min-w-[220px] flex-1 rounded-full border border-[color:var(--color-line-strong)] bg-white px-4 py-2.5 text-sm text-champagne placeholder:text-champagne/45 focus:border-whiskey focus:outline-none"
           />
           <div className="flex items-center gap-2">
-            <label className="text-xs text-champagne/50">Sort</label>
+            <label className="text-xs text-champagne/70 font-medium">Sort</label>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as typeof sort)}
-              data-cursor
-              className="rounded-full border border-[color:var(--color-line-strong)] bg-coffee px-4 py-2.5 text-sm text-champagne focus:border-whiskey/60 focus:outline-none"
+              className="rounded-full border border-[color:var(--color-line-strong)] bg-white px-4 py-2.5 text-sm font-medium text-champagne focus:border-whiskey focus:outline-none"
             >
               {SORTS.map((s) => (
-                <option key={s.key} value={s.key} className="bg-coffee">
+                <option key={s.key} value={s.key} className="bg-white">
                   {s.label}
                 </option>
               ))}
@@ -101,13 +100,12 @@ export default function BrowsePage() {
           {CATEGORIES.map((c) => (
             <button
               key={c}
-              data-cursor
               onClick={() => setCat(c)}
               className={cx(
                 "rounded-full border px-3.5 py-1.5 text-xs transition-colors",
                 cat === c
-                  ? "border-whiskey bg-whiskey/10 text-whiskey"
-                  : "border-[color:var(--color-line)] text-champagne/55 hover:text-champagne",
+                  ? "border-whiskey bg-whiskey text-[#f6f0d8] font-medium shadow-sm"
+                  : "border-[color:var(--color-line-strong)] bg-white/60 text-champagne/80 hover:text-champagne hover:border-whiskey",
               )}
             >
               {c}
@@ -120,11 +118,10 @@ export default function BrowsePage() {
             {CONDITIONS.map((c) => (
               <button
                 key={c}
-                data-cursor
                 onClick={() => setCond(c)}
                 className={cx(
                   "rounded-full px-3 py-1 text-xs transition-colors",
-                  cond === c ? "text-whiskey" : "text-champagne/45 hover:text-champagne",
+                  cond === c ? "text-whiskey font-bold underline underline-offset-4" : "text-champagne/70 hover:text-champagne",
                 )}
               >
                 {c}
@@ -132,17 +129,16 @@ export default function BrowsePage() {
             ))}
           </div>
           <button
-            data-cursor
             onClick={() => setAvailOnly((v) => !v)}
             className={cx(
               "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors",
-              availOnly ? "border-settled/50 text-settled" : "border-[color:var(--color-line)] text-champagne/50",
+              availOnly ? "border-whiskey text-whiskey bg-whiskey/10 font-medium" : "border-[color:var(--color-line-strong)] bg-white/60 text-champagne/70 hover:text-champagne",
             )}
           >
-            <span className={cx("h-1.5 w-1.5 rounded-full", availOnly ? "bg-settled" : "bg-champagne/30")} />
+            <span className={cx("h-1.5 w-1.5 rounded-full", availOnly ? "bg-whiskey" : "bg-champagne/40")} />
             Available now
           </button>
-          <span className="ml-auto text-xs text-champagne/40 tnum">{list.length} resources</span>
+          <span className="ml-auto text-xs text-champagne/70 font-medium tnum">{list.length} resources</span>
         </div>
       </div>
 
@@ -152,7 +148,7 @@ export default function BrowsePage() {
           <ResourceCard key={r.id} resource={r} index={i} />
         ))}
         {list.length === 0 && (
-          <p className="col-span-full rounded-2xl border border-dashed border-[color:var(--color-line)] p-12 text-center text-champagne/50">
+          <p className="col-span-full rounded-2xl border border-dashed border-[color:var(--color-line-strong)] bg-white/50 p-12 text-center text-champagne/70">
             Nothing matches those filters. Try widening your search.
           </p>
         )}

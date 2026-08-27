@@ -26,7 +26,7 @@ import {
 } from "@/data/seed";
 import { computeSettlement } from "@/lib/settlement";
 
-const STORAGE_KEY = "campus-circular-v1";
+const STORAGE_KEY = "campus-circular-v8";
 
 // personas the role switcher maps to
 const PERSONA: Record<Role, string> = {

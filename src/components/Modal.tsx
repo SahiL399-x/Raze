@@ -30,19 +30,19 @@ export default function Modal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center p-4">
-      <div className="absolute inset-0 bg-balsamico/80 backdrop-blur-sm" style={{ animation: "fade 0.3s var(--ease-expo)" }} onClick={onClose} />
+      <div className="absolute inset-0 bg-[#113047]/60 backdrop-blur-sm" style={{ animation: "fade 0.3s var(--ease-expo)" }} onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         className={cx(
-          "relative max-h-[88vh] w-full overflow-y-auto rounded-3xl border border-[color:var(--color-line-strong)] bg-coffee p-6 shadow-2xl",
+          "relative max-h-[88vh] w-full overflow-y-auto rounded-3xl border border-[color:var(--color-line-strong)] bg-white p-6 shadow-2xl",
           wide ? "max-w-4xl" : "max-w-lg",
         )}
         style={{ animation: "rise 0.5s var(--ease-expo)" }}
       >
         <div className="mb-4 flex items-center justify-between">
-          {title && <h3 className="font-serif-face text-xl text-champagne">{title}</h3>}
-          <button data-cursor onClick={onClose} className="ml-auto grid h-8 w-8 place-items-center rounded-full border border-[color:var(--color-line)] text-champagne/60 hover:text-whiskey">
+          {title && <h3 className="font-serif-face text-xl text-champagne font-medium">{title}</h3>}
+          <button onClick={onClose} className="ml-auto grid h-8 w-8 place-items-center rounded-full border border-[color:var(--color-line)] text-champagne/70 hover:text-whiskey hover:border-whiskey transition-colors">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
         </div>

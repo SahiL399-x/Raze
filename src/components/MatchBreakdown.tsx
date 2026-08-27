@@ -15,7 +15,7 @@ const FACTOR_LABEL: Record<string, string> = {
 export function ScoreRing({ score, size = 46 }: { score: number; size?: number }) {
   const r = (size - 6) / 2;
   const c = 2 * Math.PI * r;
-  const color = score >= 75 ? "var(--color-settled)" : score >= 55 ? "var(--color-whiskey)" : "var(--color-overdue)";
+  const color = score >= 75 ? "var(--color-champagne)" : score >= 55 ? "var(--color-whiskey)" : "var(--color-honey)";
   return (
     <span className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
@@ -46,16 +46,16 @@ export default function MatchBreakdown({ scored, compact = false }: { scored: Sc
     <div className={cx("grid gap-x-4 gap-y-2", compact ? "grid-cols-2" : "grid-cols-3")}>
       {scored.parts.map((p) => (
         <div key={p.key} className="min-w-0">
-          <div className="flex items-center justify-between text-[0.65rem] text-champagne/45">
+          <div className="flex items-center justify-between text-[0.68rem] font-medium text-champagne/70">
             <span>{FACTOR_LABEL[p.key]}</span>
           </div>
-          <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-champagne/10">
+          <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-champagne/15">
             <div
               className="h-full rounded-full bg-whiskey transition-all duration-700"
               style={{ width: `${Math.round(p.value * 100)}%` }}
             />
           </div>
-          <p className="mt-1 truncate text-[0.68rem] text-champagne/60" title={p.label}>
+          <p className="mt-1 truncate text-[0.7rem] font-medium text-champagne/80" title={p.label}>
             {p.label}
           </p>
         </div>

@@ -19,7 +19,7 @@ export default function Featured() {
           <h2 className="mt-2 font-display text-4xl leading-none text-champagne md:text-5xl">Featured in circulation</h2>
         </div>
         <Button href="/browse" variant="outline">
-          Browse all 28 →
+          Browse all {resources.length} →
         </Button>
       </div>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
