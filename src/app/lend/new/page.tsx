@@ -36,6 +36,7 @@ const IMAGE_OPTIONS = [
 export default function ListItemPage() {
   const router = useRouter();
   const requireAuth = useRequireAuth();
+  const hydrated = useStore((s) => s.hydrated);
   const isAuthed = useStore((s) => s.isAuthed());
   const currentUserId = useStore((s) => s.currentUserId);
   const getUser = useStore((s) => s.getUser);
@@ -43,8 +44,8 @@ export default function ListItemPage() {
   const addResource = useStore((s) => s.addResource);
 
   useEffect(() => {
-    if (!isAuthed) requireAuth("/lend/new");
-  }, [isAuthed, requireAuth]);
+    if (hydrated && !isAuthed) requireAuth("/lend/new");
+  }, [hydrated, isAuthed, requireAuth]);
 
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<Category>("Photography");
@@ -57,7 +58,7 @@ export default function ListItemPage() {
   const [image, setImage] = useState<string>(IMAGE_OPTIONS[0].src);
   const [submitting, setSubmitting] = useState(false);
 
-  if (!isAuthed) return null;
+  if (!hydrated || !isAuthed) return null;
 
   const rateNum = parseFloat(rate);
   const canSubmit = title.trim().length > 0 && rateNum > 0;

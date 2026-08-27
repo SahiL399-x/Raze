@@ -11,16 +11,17 @@ const INCOMING_STATES = new Set(["Requested", "Accepted", "Handover"]);
 
 export default function LendPage() {
   const requireAuth = useRequireAuth();
+  const hydrated = useStore((s) => s.hydrated);
   const isAuthed = useStore((s) => s.isAuthed());
   const resources = useStore((s) => s.resources);
   const exchanges = useStore((s) => s.exchanges);
   const currentUserId = useStore((s) => s.currentUserId);
 
   useEffect(() => {
-    if (!isAuthed) requireAuth("/lend");
-  }, [isAuthed, requireAuth]);
+    if (hydrated && !isAuthed) requireAuth("/lend");
+  }, [hydrated, isAuthed, requireAuth]);
 
-  if (!isAuthed) return null;
+  if (!hydrated || !isAuthed) return null;
 
   const listings = resources.filter((r) => r.ownerId === currentUserId);
   const incoming = exchanges

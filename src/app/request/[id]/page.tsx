@@ -81,7 +81,7 @@ export default function RequestPage() {
 
       {ownsIt && (
         <div className="mt-6 rounded-xl border border-whiskey/40 bg-whiskey/10 p-4 text-sm font-medium text-whiskey">
-          You’re viewing this as the owner. Switch to the <b>Borrower</b> role in the header to request it.
+          This is your own listing — you can’t borrow from yourself. Switch to another account to request it.
         </div>
       )}
 

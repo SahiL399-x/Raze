@@ -59,13 +59,13 @@ export default function Header() {
         {/* wordmark */}
         <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-whiskey/50 text-whiskey transition-colors group-hover:bg-whiskey group-hover:text-[#f6f0d8] sm:h-9 sm:w-9">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="M12 3a9 9 0 1 0 9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity="0.4" />
               <circle cx="12" cy="12" r="2.4" fill="currentColor" />
             </svg>
           </span>
-          <span className="font-display text-xl leading-none tracking-tight text-champagne sm:text-2xl lg:text-[1.7rem]">
+          <span className="whitespace-nowrap font-display text-2xl leading-none tracking-tight text-champagne sm:text-[1.8rem] lg:text-[2.1rem]">
             Campus&nbsp;Circular
           </span>
         </Link>
