@@ -7,6 +7,7 @@ import { useStore } from "@/store/useStore";
 import { cx, clockLabel } from "@/lib/util";
 import { Button } from "@/components/ui";
 import AccountMenu from "@/components/AccountMenu";
+import NotificationBell from "@/components/NotificationBell";
 
 const BORROW_NAV = [
   { href: "/", label: "Need Desk" },
@@ -156,6 +157,7 @@ export default function Header() {
                 ))}
               </div>
 
+              <NotificationBell />
               <AccountMenu />
             </>
           ) : (
