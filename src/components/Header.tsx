@@ -4,31 +4,36 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { useStore } from "@/store/useStore";
-import { cx, clockLabel, initials } from "@/lib/util";
-import type { Role } from "@/lib/types";
-import { Avatar } from "@/components/ui";
+import { cx, clockLabel } from "@/lib/util";
+import { Button } from "@/components/ui";
 import AiSettings from "@/components/AiSettings";
+import AccountMenu from "@/components/AccountMenu";
 
-const NAV = [
+const BORROW_NAV = [
   { href: "/", label: "Need Desk" },
   { href: "/browse", label: "Browse" },
-  { href: "/exchanges", label: "Exchanges" },
+  { href: "/exchanges", label: "My Borrows" },
   { href: "/community-requests", label: "Requests" },
   { href: "/impact", label: "Impact" },
 ];
 
-const ROLES: { key: Role; label: string }[] = [
-  { key: "borrower", label: "Borrower" },
-  { key: "owner", label: "Owner" },
-  { key: "admin", label: "Admin" },
+const LEND_NAV = [
+  { href: "/lend", label: "My Listings" },
+  { href: "/lend/new", label: "List an Item" },
+  { href: "/exchanges", label: "Incoming" },
+  { href: "/impact", label: "Impact" },
+];
+
+const GUEST_NAV = [
+  { href: "/browse", label: "Browse" },
+  { href: "/impact", label: "Impact" },
 ];
 
 export default function Header() {
   const pathname = usePathname();
-  const role = useStore((s) => s.role);
-  const setRole = useStore((s) => s.setRole);
-  const currentUserId = useStore((s) => s.currentUserId);
-  const getUser = useStore((s) => s.getUser);
+  const isAuthed = useStore((s) => s.isAuthed());
+  const mode = useStore((s) => s.mode);
+  const setMode = useStore((s) => s.setMode);
   const now = useStore((s) => s.now());
   const clockOffset = useStore((s) => s.clockOffsetMs);
   const fastForward = useStore((s) => s.fastForward);
@@ -36,6 +41,8 @@ export default function Header() {
   const [devOpen, setDevOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const clockRef = useRef<HTMLDivElement>(null);
+
+  const nav = !isAuthed ? GUEST_NAV : mode === "lend" ? LEND_NAV : BORROW_NAV;
 
   useEffect(() => {
     if (!devOpen) return;
@@ -46,26 +53,26 @@ export default function Header() {
     return () => document.removeEventListener("mousedown", onDown);
   }, [devOpen]);
 
-  const user = getUser(currentUserId);
-
   return (
     <header className="sticky top-0 z-50 border-b border-[color:var(--color-line)] bg-[#f6f0d8]/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-5 py-3 lg:px-8">
         {/* wordmark */}
-        <Link href="/" className="group flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-full border border-whiskey/50 text-whiskey transition-colors group-hover:bg-whiskey group-hover:text-[#f6f0d8]">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-whiskey/50 text-whiskey transition-colors group-hover:bg-whiskey group-hover:text-[#f6f0d8] sm:h-9 sm:w-9">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="M12 3a9 9 0 1 0 9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity="0.4" />
               <circle cx="12" cy="12" r="2.4" fill="currentColor" />
             </svg>
           </span>
-          <span className="font-display text-[1.2rem] leading-none text-champagne">Campus&nbsp;Circular</span>
+          <span className="font-display text-xl leading-none tracking-tight text-champagne sm:text-2xl lg:text-[1.7rem]">
+            Campus&nbsp;Circular
+          </span>
         </Link>
 
         {/* nav */}
         <nav className="ml-4 hidden items-center gap-1 lg:flex">
-          {NAV.map((n) => {
+          {nav.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (
               <Link
@@ -143,26 +150,35 @@ export default function Header() {
             </svg>
           </button>
 
-          {/* role switcher */}
-          <div className="flex items-center rounded-full border border-[color:var(--color-line-strong)] bg-white/60 p-0.5">
-            {ROLES.map((r) => (
-              <button
-                key={r.key}
-                onClick={() => setRole(r.key)}
-                className={cx(
-                  "rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-300",
-                  role === r.key ? "bg-whiskey text-[#f6f0d8] shadow-sm" : "text-champagne/70 hover:text-champagne",
-                )}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
+          {isAuthed ? (
+            <>
+              {/* lend/borrow mode toggle */}
+              <div className="flex items-center rounded-full border border-[color:var(--color-line-strong)] bg-white/60 p-0.5">
+                {(["borrow", "lend"] as const).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setMode(m)}
+                    className={cx(
+                      "rounded-full px-3.5 py-1.5 text-xs font-medium capitalize transition-all duration-300",
+                      mode === m ? "bg-whiskey text-[#f6f0d8] shadow-sm" : "text-champagne/70 hover:text-champagne",
+                    )}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
 
-          {user && (
-            <Link href={`/profile/${user.id}`} className="hidden md:block">
-              <Avatar initials={user.avatar ?? initials(user.name)} size={36} />
-            </Link>
+              <AccountMenu />
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button href="/login" variant="outline" size="sm">
+                Log in
+              </Button>
+              <Button href="/login" variant="primary" size="sm">
+                Sign up
+              </Button>
+            </div>
           )}
         </div>
       </div>
