@@ -17,6 +17,24 @@ const ORDER: (ExchangeState | "Available")[] = [
   "Rated",
 ];
 
+// The 10 custody nodes collapse into 4 user-facing steps.
+const MACRO_STEPS: { n: number; label: string }[] = [
+  { n: 1, label: "Request" },
+  { n: 2, label: "Approve & Hand over" },
+  { n: 3, label: "Return" },
+  { n: 4, label: "Settle & Rate" },
+];
+
+// Map a node index in ORDER to its macro-step (0-based):
+// 0–1 Available/Requested · 2–4 Accepted/Handover/Borrowed ·
+// 5–6 ReturnDue/Returned · 7–9 Inspection/Settlement/Rated.
+function macroStepOf(index: number): number {
+  if (index <= 1) return 0;
+  if (index <= 4) return 1;
+  if (index <= 6) return 2;
+  return 3;
+}
+
 const LABELS: Record<string, string> = {
   Available: "Available",
   Requested: "Requested",
@@ -51,6 +69,7 @@ export default function LifecycleTracker({
   onOpenCompare?: () => void;
 }) {
   const currentIndex = ORDER.indexOf(exchange.state);
+  const activeMacroStep = macroStepOf(currentIndex);
   const timeAt = (k: string) => exchange.timeline.find((t) => t.state === k)?.at ?? null;
 
   const nodes: NodeData[] = ORDER.map((key, i) => {
@@ -74,13 +93,60 @@ export default function LifecycleTracker({
 
   return (
     <div className="tag-card overflow-hidden p-6">
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between">
         <p className="stamp">Custody timeline</p>
         {(exchange.conditionBefore || exchange.conditionAfter) && onOpenCompare && (
           <button onClick={onOpenCompare} className="text-xs font-semibold text-whiskey hover:underline">
             Compare condition →
           </button>
         )}
+      </div>
+
+      {/* ---------- 4-step macro strip ---------- */}
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {MACRO_STEPS.map((st, i) => {
+          const state = i < activeMacroStep ? "done" : i === activeMacroStep ? "active" : "todo";
+          return (
+            <div
+              key={st.n}
+              className={cx(
+                "rounded-lg border px-3 py-2 transition-colors",
+                state === "active"
+                  ? "border-whiskey bg-whiskey/8"
+                  : state === "done"
+                    ? "border-[color:var(--color-line-strong)] bg-coffee-2"
+                    : "border-[color:var(--color-line)] bg-transparent",
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={cx(
+                    "tnum grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.62rem] font-bold",
+                    state === "active"
+                      ? "bg-whiskey text-[#f6f0d8]"
+                      : state === "done"
+                        ? "bg-champagne text-[#f6f0d8]"
+                        : "border border-[color:var(--color-line-strong)] text-champagne/45",
+                  )}
+                >
+                  {st.n}
+                </span>
+                <span
+                  className={cx(
+                    "truncate text-[0.7rem] font-semibold uppercase tracking-wide leading-tight",
+                    state === "active"
+                      ? "text-whiskey"
+                      : state === "done"
+                        ? "text-champagne"
+                        : "text-champagne/45",
+                  )}
+                >
+                  {st.label}
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* ---------- horizontal (md+) ---------- */}

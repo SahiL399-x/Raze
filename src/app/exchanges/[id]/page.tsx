@@ -4,7 +4,8 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useStore } from "@/store/useStore";
 import { clockLabel, inr, cx } from "@/lib/util";
-import type { ConditionRecord } from "@/lib/types";
+import type { ConditionRecord, Exchange, Resource } from "@/lib/types";
+import { computeSettlement } from "@/lib/settlement";
 import { Button, Stamp, Avatar, StateBadge } from "@/components/ui";
 import LifecycleTracker from "@/components/lifecycle/LifecycleTracker";
 import ConditionForm from "@/components/lifecycle/ConditionForm";
@@ -14,6 +15,36 @@ import DisputePanel from "@/components/lifecycle/DisputePanel";
 import RatePanel from "@/components/lifecycle/RatePanel";
 import AiDamageAssessment from "@/components/lifecycle/AiDamageAssessment";
 import Modal from "@/components/Modal";
+import { useRequireAuth } from "@/lib/useRequireAuth";
+
+// The user-facing action (one per party turn) derived from the 9-state machine.
+type Step = {
+  step: number; // 1..4
+  actorId: string;
+  actorRole: "borrower" | "lender";
+  label: string;
+  kind: "before" | "after" | "settleRate" | "rate";
+};
+
+function deriveStep(exchange: Exchange): Step | null {
+  const { state, ownerId, borrowerId } = exchange;
+  switch (state) {
+    case "Requested":
+      return { step: 2, actorId: ownerId, actorRole: "lender", label: "Approve & hand over", kind: "before" };
+    case "Accepted":
+      return { step: 2, actorId: ownerId, actorRole: "lender", label: "Hand over", kind: "before" };
+    case "Borrowed":
+    case "ReturnDue":
+      return { step: 3, actorId: borrowerId, actorRole: "borrower", label: "Return item", kind: "after" };
+    case "Returned":
+    case "Inspection":
+      return { step: 4, actorId: ownerId, actorRole: "lender", label: "Settle & rate", kind: "settleRate" };
+    case "Settlement":
+      return { step: 4, actorId: ownerId, actorRole: "lender", label: "Rate & close", kind: "rate" };
+    default:
+      return null; // Rated → complete
+  }
+}
 
 export default function ExchangeDetailPage() {
   const params = useParams();
@@ -23,12 +54,11 @@ export default function ExchangeDetailPage() {
   const getResource = useStore((s) => s.getResource);
   const getUser = useStore((s) => s.getUser);
   const now = useStore((s) => s.now());
-  const role = useStore((s) => s.role);
-  const acceptExchange = useStore((s) => s.acceptExchange);
-  const handover = useStore((s) => s.handover);
+  const currentUserId = useStore((s) => s.currentUserId);
+  const switchAccount = useStore((s) => s.switchAccount);
+  const approveAndHandover = useStore((s) => s.approveAndHandover);
   const returnResource = useStore((s) => s.returnResource);
-  const inspect = useStore((s) => s.inspect);
-  const settle = useStore((s) => s.settle);
+  const requireAuth = useRequireAuth();
 
   const [form, setForm] = useState<"before" | "after" | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -48,22 +78,24 @@ export default function ExchangeDetailPage() {
   const overdue = (exchange.state === "Borrowed" || exchange.state === "ReturnDue") && now > exchange.duration.to;
   const hasAfter = !!exchange.conditionAfter;
 
+  const step = deriveStep(exchange);
+  const actor = step ? getUser(step.actorId) : undefined;
+  const isActor = step ? currentUserId === step.actorId : false;
+  const isGuest = currentUserId === "";
+
   function submitCondition(rec: ConditionRecord) {
-    if (form === "before") handover(exchange!.id, rec);
+    if (form === "before") approveAndHandover(exchange!.id, rec);
     if (form === "after") returnResource(exchange!.id, rec);
     setForm(null);
   }
 
-  // ---- role-aware next action ----
-  const s = exchange.state;
-  let action: { label: string; actor: string; run?: () => void; opens?: "before" | "after" } | null = null;
-  if (s === "Requested") action = { label: "Accept request", actor: "owner", run: () => acceptExchange(exchange.id) };
-  else if (s === "Accepted") action = { label: "Hand over", actor: "owner", opens: "before" };
-  else if (s === "Borrowed" || s === "ReturnDue") action = { label: "Confirm return", actor: "borrower", opens: "after" };
-  else if (s === "Returned") action = { label: "Inspect return", actor: "owner", run: () => inspect(exchange.id) };
-  else if (s === "Inspection") action = { label: "Compute settlement", actor: "owner", run: () => settle(exchange.id) };
-
-  const roleMatchesActor = action ? role === action.actor : false;
+  function startAction() {
+    if (!step) return;
+    if (isGuest && !requireAuth()) return; // route guests through login first
+    if (step.kind === "before") setForm("before");
+    else if (step.kind === "after") setForm("after");
+    // settleRate / rate render inline panels below — no modal to open
+  }
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 py-8 lg:px-8">
@@ -95,39 +127,50 @@ export default function ExchangeDetailPage() {
       {/* action + summary */}
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
         <div className="space-y-6">
-          {/* next action */}
-          {action && (
+          {/* next action — step N of 4, identity-gated */}
+          {step && (
             <div className="tag-card p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <Stamp>Next step</Stamp>
-                  <p className="mt-2 text-lg text-champagne font-medium">
-                    {action.label}
-                    <span className="ml-2 rounded-full border border-[color:var(--color-line-strong)] bg-coffee-2 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wider text-champagne/80">
-                      {action.actor} action
-                    </span>
-                  </p>
-                  {!roleMatchesActor && (
-                    <p className="mt-1 text-xs text-champagne/70">
-                      Switch to the <b className="text-whiskey">{action.actor}</b> role in the header to perform this — or continue anyway.
-                    </p>
-                  )}
-                </div>
-                <Button size="lg" onClick={() => (action!.opens ? setForm(action!.opens) : action!.run?.())}>
-                  {action.label} →
-                </Button>
+              <div className="flex items-center justify-between gap-3">
+                <Stamp>Step {step.step} of 4 · {step.actorRole} action</Stamp>
+                <span className="tnum text-[0.7rem] font-semibold text-champagne/50">{step.step}/4</span>
               </div>
-            </div>
-          )}
-          {s === "Settlement" && <RatePanel exchange={exchange} />}
-          {s === "Rated" && (
-            <div className="tag-card flex items-center gap-3 p-6 text-settled">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              <p>Exchange complete — resource returned to circulation.</p>
+              <p className="mt-2 text-lg font-medium text-champagne">{step.label}</p>
+
+              {isActor ? (
+                <>
+                  {/* actor is the logged-in user — show the real controls */}
+                  {step.kind === "settleRate" && (
+                    <SettleRatePanel exchange={exchange} resource={resource} now={now} />
+                  )}
+                  {step.kind === "rate" && <RatePanel exchange={exchange} />}
+                  {(step.kind === "before" || step.kind === "after") && (
+                    <div className="mt-4">
+                      <Button size="lg" onClick={startAction}>{step.label} →</Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="mt-4 rounded-xl border border-[color:var(--color-line-strong)] bg-coffee-2 p-4">
+                  <p className="text-sm text-champagne/80">
+                    This is <b className="text-whiskey">{actor?.name}</b>&rsquo;s step
+                    {" "}({step.actorRole}). Continue as them to perform it.
+                  </p>
+                  <Button size="sm" variant="outline" className="mt-3" onClick={() => switchAccount(step.actorId)}>
+                    Continue as {actor?.name} →
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 
-          {/* condition compare (inline once both exist) */}
+          {!step && (
+            <div className="tag-card flex items-center gap-3 p-6 text-settled">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <p>Exchange complete — all four steps done, resource returned to circulation.</p>
+            </div>
+          )}
+
+          {/* condition compare (inline once either exists) */}
           {(exchange.conditionBefore || exchange.conditionAfter) && (
             <div className="tag-card p-6">
               <div className="mb-4 flex items-center justify-between">
@@ -177,7 +220,7 @@ export default function ExchangeDetailPage() {
       </div>
 
       {/* condition capture modal */}
-      <Modal open={form !== null} onClose={() => setForm(null)} title={form === "before" ? "Hand over — log condition" : "Confirm return — log condition"}>
+      <Modal open={form !== null} onClose={() => setForm(null)} title={form === "before" ? "Approve & hand over — log condition" : "Return item — log condition"}>
         {form && <ConditionForm resource={resource} phase={form} onSubmit={submitCondition} />}
       </Modal>
 
@@ -185,6 +228,86 @@ export default function ExchangeDetailPage() {
       <Modal open={compareOpen} onClose={() => setCompareOpen(false)} title="Condition — before vs after" wide>
         <CompareView before={exchange.conditionBefore} after={exchange.conditionAfter} />
       </Modal>
+    </div>
+  );
+}
+
+// Step 4 combined panel: settlement preview + both ratings + one confirm → settleAndRate.
+function SettleRatePanel({ exchange, resource, now }: { exchange: Exchange; resource: Resource; now: number }) {
+  const graceHours = useStore((s) => s.config.lateFeeGraceHours);
+  const settleAndRate = useStore((s) => s.settleAndRate);
+  const getUser = useStore((s) => s.getUser);
+  const owner = getUser(exchange.ownerId)!;
+  const borrower = getUser(exchange.borrowerId)!;
+  const [toBorrower, setToBorrower] = useState(5);
+  const [toOwner, setToOwner] = useState(5);
+
+  const preview = computeSettlement(exchange, resource, now, graceHours);
+
+  return (
+    <div className="mt-4 space-y-5">
+      {/* settlement preview */}
+      <div className="rounded-xl border border-[color:var(--color-line)] bg-coffee-2 p-4">
+        <p className="text-[0.65rem] font-medium uppercase tracking-widest text-champagne/60">Settlement preview</p>
+        <div className="mt-3 space-y-2 text-sm">
+          <Fact label={`Late fee${preview.lateHours ? ` · ${preview.lateHours}h` : ""}`} value={inr(preview.lateFee)} />
+          <Fact label="Damage deduction" value={inr(preview.damageDeduction)} />
+          <Fact label="Deposit refunded" value={inr(preview.depositRefunded)} />
+          <div className="my-1 h-px bg-[color:var(--color-line)]" />
+          <Fact label="Net to owner" value={inr(preview.netToOwner)} strong />
+        </div>
+      </div>
+
+      {/* ratings */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <RateCard label="Borrower" name={borrower.name} avatar={borrower.avatar} value={toBorrower} onChange={setToBorrower} />
+        <RateCard label="Owner" name={owner.name} avatar={owner.avatar} value={toOwner} onChange={setToOwner} />
+      </div>
+
+      <Button
+        className="w-full"
+        onClick={() => settleAndRate(exchange.id, { ownerToBorrower: toBorrower, borrowerToOwner: toOwner })}
+      >
+        Settle &amp; rate → close exchange
+      </Button>
+    </div>
+  );
+}
+
+function RateCard({
+  label,
+  name,
+  avatar,
+  value,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  avatar: string;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-[color:var(--color-line)] bg-coffee-2 p-4">
+      <div className="flex items-center gap-2">
+        <Avatar initials={avatar} size={34} />
+        <div>
+          <p className="text-[0.65rem] font-medium uppercase tracking-widest text-champagne/60">{label}</p>
+          <p className="text-sm font-semibold text-champagne">{name}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((v) => (
+          <button
+            key={v}
+            onClick={() => onChange(v)}
+            className={cx("text-2xl leading-none transition-transform hover:scale-110", v <= value ? "text-whiskey" : "text-champagne/25")}
+            aria-label={`${v} star`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

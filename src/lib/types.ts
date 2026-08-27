@@ -2,8 +2,6 @@
 // Campus Circular — domain types (all client-side, mock data)
 // ============================================================
 
-export type Role = "borrower" | "owner" | "admin";
-
 export type Condition = "Excellent" | "Good" | "Fair";
 
 export type ResourceStatus = "pending_approval" | "approved" | "flagged";

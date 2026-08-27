@@ -7,7 +7,6 @@ import type {
   Exchange,
   CommunityRequest,
   PlatformConfig,
-  Role,
   ExchangeState,
   ConditionRecord,
   Charges,
@@ -28,13 +27,6 @@ import { computeSettlement } from "@/lib/settlement";
 
 const STORAGE_KEY = "campus-circular-v9";
 
-// personas the role switcher maps to
-const PERSONA: Record<Role, string> = {
-  borrower: "u1",
-  owner: "u2",
-  admin: "admin",
-};
-
 interface Persisted {
   users: User[];
   resources: Resource[];
@@ -42,7 +34,6 @@ interface Persisted {
   communityRequests: CommunityRequest[];
   config: PlatformConfig;
   clockOffsetMs: number;
-  role: Role;
   currentUserId: string;
   seq: number;
   authUserId: string | null;
@@ -62,7 +53,6 @@ interface StoreState extends Persisted {
   // ---- session ----
   hydrate: () => void;
   resetDemo: () => void;
-  setRole: (role: Role) => void;
   fastForward: (hours: number) => void;
 
   // ---- auth ----
@@ -85,10 +75,16 @@ interface StoreState extends Persisted {
   }) => string;
   acceptExchange: (id: string) => void;
   handover: (id: string, before: ConditionRecord) => void;
+  approveAndHandover: (id: string, before: ConditionRecord) => void;
   returnResource: (id: string, after: ConditionRecord) => void;
   inspect: (id: string) => void;
   settle: (id: string, damageOverride?: number) => void;
   rate: (id: string, ownerToBorrower: number, borrowerToOwner: number) => void;
+  settleAndRate: (
+    id: string,
+    ratings: { ownerToBorrower: number; borrowerToOwner: number },
+    damageOverride?: number,
+  ) => void;
   raiseDispute: (id: string, dispute: Dispute) => void;
   resolveDispute: (id: string, resolution: string) => void;
 
@@ -111,7 +107,6 @@ function seedState(): Persisted {
     communityRequests: structuredClone(COMMUNITY_REQUESTS),
     config: structuredClone(PLATFORM_CONFIG),
     clockOffsetMs: 0,
-    role: "borrower",
     currentUserId: "",
     seq: 100,
     authUserId: null,
@@ -128,7 +123,6 @@ function persist(state: StoreState) {
     communityRequests: state.communityRequests,
     config: state.config,
     clockOffsetMs: state.clockOffsetMs,
-    role: state.role,
     currentUserId: state.currentUserId,
     seq: state.seq,
     authUserId: state.authUserId,
@@ -187,8 +181,6 @@ export const useStore = create<StoreState>((set, get) => {
       set({ ...fresh, authUserId, currentUserId, hydrated: true });
       persist(get());
     },
-
-    setRole: (role) => setP({ role, currentUserId: PERSONA[role] }),
 
     isAuthed: () => get().authUserId !== null,
 
@@ -304,6 +296,25 @@ export const useStore = create<StoreState>((set, get) => {
         })),
       }),
 
+    // Composite lender step 2: Accept + Handover → Borrowed in one action.
+    // Works whether the exchange is at "Requested" or already "Accepted".
+    approveAndHandover: (id, before) => {
+      const now = get().now();
+      setP({
+        exchanges: patchExchange(get().exchanges, id, (e) => {
+          const timeline = [...e.timeline];
+          const has = (s: ExchangeState) => timeline.some((t) => t.state === s);
+          if (!has("Accepted"))
+            timeline.push({ state: "Accepted", at: now, note: "Owner approved — arranging handover." });
+          if (!has("Handover"))
+            timeline.push({ state: "Handover", at: now, note: "Handed over — before-condition logged." });
+          if (!has("Borrowed"))
+            timeline.push({ state: "Borrowed", at: now, note: "In borrower's custody." });
+          return { ...e, state: "Borrowed", conditionBefore: before, timeline };
+        }),
+      });
+    },
+
     returnResource: (id, after) =>
       setP({
         exchanges: patchExchange(get().exchanges, id, (e) => ({
@@ -373,6 +384,60 @@ export const useStore = create<StoreState>((set, get) => {
           ratings: { ownerToBorrower, borrowerToOwner },
           timeline: [...ex.timeline, { state: "Rated", at: st.now(), note: "Both parties rated. Exchange closed." }],
         })),
+      });
+    },
+
+    // Composite lender step 4: Inspection + Settlement + Rated in one action.
+    // Works whether the exchange is at "Returned" or already "Inspection".
+    settleAndRate: (id, ratings, damageOverride) => {
+      const st = get();
+      const e = st.getExchange(id);
+      if (!e) return;
+      const res = st.getResource(e.resourceId)!;
+      const now = st.now();
+      const settlement = computeSettlement(e, res, now, st.config.lateFeeGraceHours, damageOverride);
+      const { ownerToBorrower, borrowerToOwner } = ratings;
+      // record successful exchange + rating on both users (mirrors rate())
+      const users = st.users.map((u) => {
+        if (u.id === e.borrowerId) {
+          const rc = u.ratingCount + 1;
+          return {
+            ...u,
+            successfulExchanges: u.successfulExchanges + 1,
+            ratingCount: rc,
+            rating: +((u.rating * u.ratingCount + ownerToBorrower) / rc).toFixed(2),
+          };
+        }
+        if (u.id === e.ownerId) {
+          const rc = u.ratingCount + 1;
+          return {
+            ...u,
+            successfulExchanges: u.successfulExchanges + 1,
+            ratingCount: rc,
+            rating: +((u.rating * u.ratingCount + borrowerToOwner) / rc).toFixed(2),
+          };
+        }
+        return u;
+      });
+      setP({
+        users,
+        exchanges: patchExchange(st.exchanges, id, (ex) => {
+          const timeline = [...ex.timeline];
+          const has = (s: ExchangeState) => timeline.some((t) => t.state === s);
+          if (!has("Inspection"))
+            timeline.push({ state: "Inspection", at: now, note: "Owner inspected the return." });
+          if (!has("Settlement"))
+            timeline.push({ state: "Settlement", at: now, note: "Settlement computed — receipt issued." });
+          if (!has("Rated"))
+            timeline.push({ state: "Rated", at: now, note: "Both parties rated. Exchange closed." });
+          return {
+            ...ex,
+            state: "Rated",
+            settlement,
+            ratings: { ownerToBorrower, borrowerToOwner },
+            timeline,
+          };
+        }),
       });
     },
 
