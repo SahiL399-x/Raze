@@ -159,3 +159,32 @@ export interface PlatformConfig {
   minPlatformFee: number;
   lateFeeGraceHours: number;
 }
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+export type NotificationType =
+  | "request"
+  | "accepted"
+  | "handover"
+  | "returned"
+  | "settled"
+  | "rated"
+  | "flagged"
+  | "suspended"
+  | "cancelled"
+  | "rejected"
+  | "credit"
+  | "debit"
+  | "offer";
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  at: number;
+  read: boolean;
+  link?: string;
+}
