@@ -17,28 +17,41 @@ export default function Wallet({ open, onClose }: { open: boolean; onClose: () =
   const currentUserId = useStore((s) => s.currentUserId);
   const getUser = useStore((s) => s.getUser);
   const addFunds = useStore((s) => s.addFunds);
-  const balance = getUser(currentUserId)?.balance ?? 0;
+  const currentUser = getUser(currentUserId);
+  const balance = currentUser?.balance ?? 0;
 
   const [amount, setAmount] = useState(500);
   const [custom, setCustom] = useState("");
   const [qr, setQr] = useState<string | null>(null);
   const [qrFailed, setQrFailed] = useState(false);
   const [done, setDone] = useState<number | null>(null);
+  const [payId, setPayId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
       setDone(null);
+      setPayId(null);
       return;
     }
   }, [open]);
 
+  // Fresh payment id whenever the modal opens or the amount changes —
+  // so the QR (and the relay entry it points at) always matches what's
+  // currently on screen.
   useEffect(() => {
     if (!open || amount <= 0) return;
+    setPayId(crypto.randomUUID());
+  }, [open, amount]);
+
+  useEffect(() => {
+    if (!open || amount <= 0 || !payId) return;
     let cancelled = false;
     setQrFailed(false);
-    const upiString = `upi://pay?pa=campuscircular@upi&pn=Campus%20Circular&am=${amount}&cu=INR`;
+    const payUrl = `${window.location.origin}/pay?id=${payId}&amt=${amount}&u=${currentUserId}&n=${encodeURIComponent(
+      currentUser?.name ?? "your",
+    )}`;
     import("qrcode")
-      .then((QRCode) => QRCode.toDataURL(upiString, { margin: 1, width: 220 }))
+      .then((QRCode) => QRCode.toDataURL(payUrl, { margin: 1, width: 220 }))
       .then((url) => {
         if (!cancelled) setQr(url);
       })
@@ -51,7 +64,38 @@ export default function Wallet({ open, onClose }: { open: boolean; onClose: () =
     return () => {
       cancelled = true;
     };
-  }, [open, amount]);
+  }, [open, amount, payId, currentUserId, currentUser?.name]);
+
+  // Poll the relay for this payment id while the modal is open and unpaid.
+  useEffect(() => {
+    if (!open || !payId || done !== null) return;
+    let cancelled = false;
+    let credited = false;
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/pay?id=${payId}`);
+        const data: unknown = await res.json();
+        if (cancelled || credited) return;
+        if (
+          typeof data === "object" &&
+          data !== null &&
+          (data as Record<string, unknown>).status === "paid"
+        ) {
+          const paidAmount = (data as Record<string, unknown>).amount;
+          const creditAmount = typeof paidAmount === "number" && paidAmount > 0 ? paidAmount : amount;
+          credited = true;
+          addFunds(creditAmount);
+          setDone(creditAmount);
+        }
+      } catch {
+        /* transient fetch failure — try again on next tick */
+      }
+    }, 2000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [open, payId, done, amount, addFunds]);
 
   function pick(v: number) {
     setAmount(v);
@@ -65,6 +109,7 @@ export default function Wallet({ open, onClose }: { open: boolean; onClose: () =
   }
 
   function pay() {
+    if (done !== null) return;
     addFunds(amount);
     setDone(amount);
     setTimeout(() => {
@@ -87,9 +132,11 @@ export default function Wallet({ open, onClose }: { open: boolean; onClose: () =
             </svg>
           </div>
           <p className="mt-3 font-serif-face text-lg text-champagne font-medium">
-            {inr(done)} added
+            Received {inr(done)} — wallet credited
           </p>
-          <p className="mt-1 text-xs text-champagne/70">Your wallet balance has been updated.</p>
+          <p className="mt-1 text-xs text-champagne/70">
+            Balance: {inr(balance)}
+          </p>
         </div>
       ) : (
         <>
@@ -129,7 +176,7 @@ export default function Wallet({ open, onClose }: { open: boolean; onClose: () =
                 {qrFailed ? "QR unavailable — simulated payment still works" : "Generating QR…"}
               </div>
             )}
-            <p className="text-center text-xs text-champagne/60">Scan with any UPI app (simulated)</p>
+            <p className="text-center text-xs text-champagne/60">Scan with your phone camera to pay (same Wi-Fi)</p>
           </div>
 
           <Button onClick={pay} size="lg" className="mt-5 w-full" disabled={amount <= 0}>
