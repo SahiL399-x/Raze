@@ -1,9 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import { useStore } from "@/store/useStore";
 import { computeImpact } from "@/lib/impact";
 import { inr, cx } from "@/lib/util";
 import { Stamp } from "@/components/ui";
+import {
+  RingChart,
+  Ring,
+  RingCenter,
+  Legend,
+  LegendItemComponent,
+  LegendMarker,
+  LegendLabel,
+  LegendValue,
+  LegendProgress,
+  type RingDatum,
+} from "@/components/RingChart";
 
 const CAT_COLOR: Record<string, string> = {
   Photography: "#b02a29",
@@ -20,7 +33,12 @@ export default function ImpactPage() {
   const resources = useStore((s) => s.resources);
   const exchanges = useStore((s) => s.exchanges);
   const im = computeImpact(users, resources, exchanges);
-  const maxCat = Math.max(...im.popularCategories.map((c) => c.count), 1);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const ringData: RingDatum[] = im.popularCategories.map((c) => ({
+    label: c.category,
+    value: c.count,
+    color: CAT_COLOR[c.category] ?? "#b02a29",
+  }));
 
   return (
     <div className="mx-auto max-w-[1400px] px-5 py-12 lg:px-8">
@@ -52,20 +70,23 @@ export default function ImpactPage() {
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
         <div data-io className="io tag-card p-7">
           <Stamp>Most-shared categories</Stamp>
-          <div className="mt-5 space-y-3">
-            {im.popularCategories.map((c) => (
-              <div key={c.category} className="flex items-center gap-3">
-                <span className="w-32 shrink-0 text-sm text-champagne/80 font-medium">{c.category}</span>
-                <div className="h-6 flex-1 overflow-hidden rounded-md bg-champagne/10">
-                  <div
-                    className="flex h-full items-center justify-end rounded-md px-2 transition-all duration-700"
-                    style={{ width: `${(c.count / maxCat) * 100}%`, background: CAT_COLOR[c.category] ?? "#b02a29" }}
-                  >
-                    <span className="tnum text-xs font-semibold text-[#f6f0d8]">{c.count}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="mt-6 flex flex-col items-center gap-8 sm:flex-row sm:items-center">
+            <RingChart data={ringData} hoveredIndex={hoveredIndex} onHoverChange={setHoveredIndex} size={200}>
+              {ringData.map((_, i) => (
+                <Ring index={i} key={i} />
+              ))}
+              <RingCenter defaultLabel="Resources" />
+            </RingChart>
+            <Legend hoveredIndex={hoveredIndex} items={ringData} onHoverChange={setHoveredIndex} className="w-full flex-1">
+              {ringData.map((_, i) => (
+                <LegendItemComponent key={i}>
+                  <LegendMarker />
+                  <LegendLabel />
+                  <LegendValue showPercentage />
+                  <LegendProgress />
+                </LegendItemComponent>
+              ))}
+            </Legend>
           </div>
         </div>
 
