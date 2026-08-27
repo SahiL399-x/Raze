@@ -31,6 +31,7 @@ export const USERS: User[] = [
   {
     id: "u1",
     name: "Aarav Menon",
+    email: "aarav.menon@tsec.edu.in",
     avatar: "AM",
     department: "Computer Engineering",
     year: "TE",
@@ -46,6 +47,7 @@ export const USERS: User[] = [
   {
     id: "u2",
     name: "Diya Kapoor",
+    email: "diya.kapoor@tsec.edu.in",
     avatar: "DK",
     department: "Electronics & Telecom",
     year: "BE",
@@ -61,6 +63,7 @@ export const USERS: User[] = [
   {
     id: "u3",
     name: "Rohan Shetty",
+    email: "rohan.shetty@tsec.edu.in",
     avatar: "RS",
     department: "Mechanical Engineering",
     year: "BE",
@@ -76,6 +79,7 @@ export const USERS: User[] = [
   {
     id: "u4",
     name: "Sara Nair",
+    email: "sara.nair@tsec.edu.in",
     avatar: "SN",
     department: "Information Technology",
     year: "SE",
@@ -91,6 +95,7 @@ export const USERS: User[] = [
   {
     id: "u5",
     name: "Kabir Joshi",
+    email: "kabir.joshi@tsec.edu.in",
     avatar: "KJ",
     department: "Computer Engineering",
     year: "BE",
@@ -106,6 +111,7 @@ export const USERS: User[] = [
   {
     id: "u6",
     name: "Ananya Rao",
+    email: "ananya.rao@tsec.edu.in",
     avatar: "AR",
     department: "Electronics Engineering",
     year: "TE",
@@ -121,6 +127,7 @@ export const USERS: User[] = [
   {
     id: "u7",
     name: "Vivaan Patel",
+    email: "vivaan.patel@tsec.edu.in",
     avatar: "VP",
     department: "Mechanical Engineering",
     year: "SE",
@@ -136,6 +143,7 @@ export const USERS: User[] = [
   {
     id: "u8",
     name: "Meera Iyer",
+    email: "meera.iyer@tsec.edu.in",
     avatar: "MI",
     department: "Information Technology",
     year: "BE",
@@ -151,6 +159,7 @@ export const USERS: User[] = [
   {
     id: "u9",
     name: "Arjun Desai",
+    email: "arjun.desai@tsec.edu.in",
     avatar: "AD",
     department: "Civil Engineering",
     year: "TE",
@@ -167,6 +176,7 @@ export const USERS: User[] = [
   {
     id: "u10",
     name: "Ishita Ghosh",
+    email: "ishita.ghosh@tsec.edu.in",
     avatar: "IG",
     department: "Computer Engineering",
     year: "SE",
@@ -185,6 +195,7 @@ export const USERS: User[] = [
 export const ADMIN_USER: User = {
   id: "admin",
   name: "Circulation Desk",
+  email: "admin@campuscircular.edu.in",
   avatar: "CD",
   department: "Campus Circular — Administration",
   year: "—",

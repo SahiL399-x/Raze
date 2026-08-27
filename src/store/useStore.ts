@@ -26,7 +26,7 @@ import {
 } from "@/data/seed";
 import { computeSettlement } from "@/lib/settlement";
 
-const STORAGE_KEY = "campus-circular-v8";
+const STORAGE_KEY = "campus-circular-v9";
 
 // personas the role switcher maps to
 const PERSONA: Record<Role, string> = {
@@ -45,6 +45,8 @@ interface Persisted {
   role: Role;
   currentUserId: string;
   seq: number;
+  authUserId: string | null;
+  mode: "borrow" | "lend";
 }
 
 interface StoreState extends Persisted {
@@ -55,12 +57,23 @@ interface StoreState extends Persisted {
   getUser: (id: string) => User | undefined;
   getResource: (id: string) => Resource | undefined;
   getExchange: (id: string) => Exchange | undefined;
+  isAuthed: () => boolean;
 
   // ---- session ----
   hydrate: () => void;
   resetDemo: () => void;
   setRole: (role: Role) => void;
   fastForward: (hours: number) => void;
+
+  // ---- auth ----
+  login: (email: string) => { ok: boolean; error?: string };
+  signup: (input: { name: string; email: string; department: string; year: string }) => {
+    ok: boolean;
+    error?: string;
+  };
+  logout: () => void;
+  switchAccount: (userId: string) => void;
+  setMode: (mode: "borrow" | "lend") => void;
 
   // ---- lifecycle ----
   createExchange: (args: {
@@ -99,8 +112,10 @@ function seedState(): Persisted {
     config: structuredClone(PLATFORM_CONFIG),
     clockOffsetMs: 0,
     role: "borrower",
-    currentUserId: PERSONA.borrower,
+    currentUserId: "",
     seq: 100,
+    authUserId: null,
+    mode: "borrow",
   };
 }
 
@@ -116,6 +131,8 @@ function persist(state: StoreState) {
     role: state.role,
     currentUserId: state.currentUserId,
     seq: state.seq,
+    authUserId: state.authUserId,
+    mode: state.mode,
   };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -160,11 +177,63 @@ export const useStore = create<StoreState>((set, get) => {
 
     resetDemo: () => {
       if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
-      set({ ...seedState(), hydrated: true });
+      const preservedAuthUserId = get().authUserId;
+      set({ ...seedState(), authUserId: preservedAuthUserId, currentUserId: preservedAuthUserId ?? "", hydrated: true });
       persist(get());
     },
 
     setRole: (role) => setP({ role, currentUserId: PERSONA[role] }),
+
+    isAuthed: () => get().authUserId !== null,
+
+    login: (email) => {
+      const trimmed = email.trim().toLowerCase();
+      const match = get().users.find((u) => u.email.toLowerCase() === trimmed);
+      if (!match) return { ok: false, error: "No account for that email" };
+      setP({ authUserId: match.id, currentUserId: match.id });
+      return { ok: true };
+    },
+
+    signup: ({ name, email, department, year }) => {
+      const trimmed = email.trim().toLowerCase();
+      if (!trimmed.endsWith(".edu.in")) {
+        return { ok: false, error: "Use your college email ending in .edu.in" };
+      }
+      const exists = get().users.some((u) => u.email.toLowerCase() === trimmed);
+      if (exists) return { ok: false, error: "An account with that email already exists" };
+      const seq = get().seq + 1;
+      const id = `s${seq}`;
+      const initials = name
+        .trim()
+        .split(/\s+/)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join("")
+        .slice(0, 2) || "??";
+      const newUser: User = {
+        id,
+        name,
+        email: trimmed,
+        avatar: initials,
+        department,
+        year,
+        verified: false,
+        trustScore: 50,
+        rating: 0,
+        ratingCount: 0,
+        successfulExchanges: 0,
+        lateReturns: 0,
+        disputes: 0,
+        location: { block: "Campus", distanceMeters: 200 },
+      };
+      setP({ users: [...get().users, newUser], seq, authUserId: id, currentUserId: id });
+      return { ok: true };
+    },
+
+    logout: () => setP({ authUserId: null, currentUserId: "" }),
+
+    switchAccount: (userId) => setP({ authUserId: userId, currentUserId: userId }),
+
+    setMode: (mode) => setP({ mode }),
 
     fastForward: (hours) => {
       const nextOffset = get().clockOffsetMs + hours * HOUR;

@@ -20,6 +20,7 @@ export type Category =
 export interface User {
   id: string;
   name: string;
+  email: string;
   avatar: string; // initials-based; rendered as a stamped monogram
   department: string;
   year: string;
