@@ -13,15 +13,13 @@ export default function Footer() {
           </div>
           <nav className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-[#f6f0d8]/80">
             <Link href="/browse" className="hover:text-white transition-colors">Browse</Link>
-            <Link href="/exchanges" className="hover:text-white transition-colors">Exchanges</Link>
-            <Link href="/community-requests" className="hover:text-white transition-colors">Community requests</Link>
             <Link href="/impact" className="hover:text-white transition-colors">Impact</Link>
-            <Link href="/admin" className="hover:text-white transition-colors">Admin</Link>
+            <Link href="/login" className="hover:text-white transition-colors">Log in</Link>
           </nav>
         </div>
         <div className="mt-8 h-px bg-[#f6f0d8]/20" />
         <p className="mt-6 text-xs text-[#f6f0d8]/50">
-          WebFusion 2.0 · TSEC · A frontend simulation — all payments, approvals and settlements are mock.
+          TSEC · A frontend simulation — all payments, approvals and settlements are mock.
         </p>
       </div>
     </footer>

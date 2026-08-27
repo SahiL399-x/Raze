@@ -66,7 +66,7 @@ export default function Hero() {
             {isLendMode ? (
               <>
                 <p className="reveal stamp" style={{ animationDelay: "80ms" }}>
-                  WebFusion 2.0 · A campus lending circle
+                  A campus lending circle
                 </p>
 
                 <h1 className="mt-5 font-display text-champagne">
@@ -101,7 +101,7 @@ export default function Hero() {
             ) : (
               <>
                 <p className="reveal stamp" style={{ animationDelay: "80ms" }}>
-                  WebFusion 2.0 · A campus lending circle
+                  A campus lending circle
                 </p>
 
                 <h1 className="mt-5 font-display text-champagne">

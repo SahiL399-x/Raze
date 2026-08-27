@@ -6,7 +6,6 @@ import { useState, useEffect, useRef } from "react";
 import { useStore } from "@/store/useStore";
 import { cx, clockLabel } from "@/lib/util";
 import { Button } from "@/components/ui";
-import AiSettings from "@/components/AiSettings";
 import AccountMenu from "@/components/AccountMenu";
 
 const BORROW_NAV = [
@@ -39,7 +38,6 @@ export default function Header() {
   const fastForward = useStore((s) => s.fastForward);
   const resetDemo = useStore((s) => s.resetDemo);
   const [devOpen, setDevOpen] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
   const clockRef = useRef<HTMLDivElement>(null);
 
   const nav = !isAuthed ? GUEST_NAV : mode === "lend" ? LEND_NAV : BORROW_NAV;
@@ -138,18 +136,6 @@ export default function Header() {
             )}
           </div>
 
-          {/* AI settings */}
-          <button
-            onClick={() => setAiOpen(true)}
-            title="AI enrichment settings"
-            className="hidden h-9 w-9 place-items-center rounded-full border border-[color:var(--color-line-strong)] text-champagne/70 hover:border-whiskey hover:text-whiskey sm:grid transition-colors"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              <path d="M12 8l1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z" fill="currentColor" />
-            </svg>
-          </button>
-
           {isAuthed ? (
             <>
               {/* lend/borrow mode toggle */}
@@ -182,7 +168,6 @@ export default function Header() {
           )}
         </div>
       </div>
-      <AiSettings open={aiOpen} onClose={() => setAiOpen(false)} />
     </header>
   );
 }
