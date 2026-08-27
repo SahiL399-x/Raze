@@ -78,14 +78,12 @@ export default function ImpactPage() {
               <RingCenter defaultLabel="Resources" />
             </RingChart>
             <Legend hoveredIndex={hoveredIndex} items={ringData} onHoverChange={setHoveredIndex} className="w-full flex-1">
-              {ringData.map((_, i) => (
-                <LegendItemComponent key={i}>
-                  <LegendMarker />
-                  <LegendLabel />
-                  <LegendValue showPercentage />
-                  <LegendProgress />
-                </LegendItemComponent>
-              ))}
+              <LegendItemComponent>
+                <LegendMarker />
+                <LegendLabel />
+                <LegendValue showPercentage />
+                <LegendProgress />
+              </LegendItemComponent>
             </Legend>
           </div>
         </div>

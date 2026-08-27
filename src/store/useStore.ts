@@ -117,6 +117,55 @@ function seedState(): Persisted {
   };
 }
 
+/* ------------------------------------------------------------
+   Defensive validation for persisted (localStorage) data.
+   Stale/partial-schema data must never crash the app — if it
+   doesn't satisfy these invariants, hydrate() discards it and
+   falls back to a fresh seedState().
+   ------------------------------------------------------------ */
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null;
+}
+
+function isValidUser(v: unknown): v is User {
+  if (!isRecord(v)) return false;
+  if (typeof v.id !== "string" || typeof v.name !== "string") return false;
+  if (!isRecord(v.location)) return false;
+  if (typeof v.location.block !== "string" || typeof v.location.distanceMeters !== "number") return false;
+  if (typeof v.balance !== "number") return false;
+  return true;
+}
+
+function isValidResource(v: unknown): v is Resource {
+  if (!isRecord(v)) return false;
+  if (typeof v.id !== "string" || typeof v.ownerId !== "string") return false;
+  if (!isRecord(v.pricing)) return false;
+  if (typeof v.pricing.rate !== "number" || typeof v.pricing.deposit !== "number") return false;
+  if (!isRecord(v.location)) return false;
+  if (typeof v.location.distanceMeters !== "number") return false;
+  if (typeof v.rating !== "number") return false;
+  if (!isRecord(v.availability)) return false;
+  if (!Array.isArray(v.tags)) return false;
+  return true;
+}
+
+function isValidPersisted(data: unknown): data is Persisted {
+  if (!isRecord(data)) return false;
+  if (!Array.isArray(data.users) || data.users.length === 0) return false;
+  if (!data.users.every(isValidUser)) return false;
+  if (!Array.isArray(data.resources)) return false;
+  if (!data.resources.every(isValidResource)) return false;
+  if (!Array.isArray(data.exchanges)) return false;
+  if (!Array.isArray(data.communityRequests)) return false;
+  if (!isRecord(data.config)) return false;
+  if (typeof data.clockOffsetMs !== "number") return false;
+  if (typeof data.currentUserId !== "string") return false;
+  if (typeof data.seq !== "number") return false;
+  if (data.authUserId !== null && typeof data.authUserId !== "string") return false;
+  if (data.mode !== "borrow" && data.mode !== "lend") return false;
+  return true;
+}
+
 function persist(state: StoreState) {
   if (typeof window === "undefined") return;
   const data: Persisted = {
@@ -161,15 +210,18 @@ export const useStore = create<StoreState>((set, get) => {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           try {
-            const data = JSON.parse(raw) as Persisted;
-            set({ ...data, hydrated: true });
-            return;
+            const data: unknown = JSON.parse(raw);
+            if (isValidPersisted(data)) {
+              set({ ...data, hydrated: true });
+              return;
+            }
+            /* malformed / outdated schema — discard and fall through to seed */
           } catch {
-            /* fall through to seed */
+            /* JSON.parse failed — fall through to seed */
           }
         }
       }
-      set({ hydrated: true });
+      set({ ...seedState(), hydrated: true });
     },
 
     resetDemo: () => {
