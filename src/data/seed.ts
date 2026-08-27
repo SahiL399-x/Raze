@@ -43,7 +43,7 @@ export const USERS: User[] = [
     lateReturns: 1,
     disputes: 0,
     location: { block: "Hostel B", distanceMeters: 180 },
-    balance: 1450,
+    balance: 10000,
   },
   {
     id: "u2",

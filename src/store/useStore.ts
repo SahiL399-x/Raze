@@ -25,7 +25,7 @@ import {
 } from "@/data/seed";
 import { computeSettlement } from "@/lib/settlement";
 
-const STORAGE_KEY = "campus-circular-v10";
+const STORAGE_KEY = "campus-circular-v11";
 
 interface Persisted {
   users: User[];
