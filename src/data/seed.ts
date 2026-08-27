@@ -179,7 +179,7 @@ export const USERS: User[] = [
     lateReturns: 2,
     disputes: 2,
     location: { block: "Block D", distanceMeters: 720 },
-    suspended: false,
+    suspended: true,
     balance: 850,
   },
   {
@@ -536,6 +536,90 @@ export const RESOURCES: Resource[] = [
     status: "approved",
     tags: ["esp32", "sensor", "iot", "arduino", "electronics", "project", "tools", "build", "drill"],
   }),
+
+  // 12. Bluetooth Party Speaker — pending admin approval
+  R({
+    id: "r12",
+    ownerId: "u5",
+    title: "JBL PartyBox 110 Bluetooth Speaker",
+    category: "Audio & Music",
+    image: "/assets/clean/microphone.png",
+    description:
+      "High-power portable party speaker with dynamic LED light show, USB playback, and up to 12 hours of battery life. Newly listed — awaiting circulation desk review before it appears in Browse.",
+    condition: "Excellent",
+    accessories: ["AC Power Cable", "Remote Control"],
+    availability: { status: "Available", unavailableDates: [] },
+    location: { block: "Block B", distanceMeters: 410 },
+    pricing: {
+      model: "daily",
+      rate: 180,
+      minimumCharge: 180,
+      deposit: 1200,
+      lateFeePerHour: 25,
+      replacementValue: 21000,
+    },
+    borrowingConditions: ["Indoor use preferred", "No liquids near speaker grille", "Return with cable coiled"],
+    rating: 0,
+    usageHistory: [],
+    status: "pending_approval",
+    tags: ["speaker", "bluetooth", "audio", "party", "fest", "event", "music"],
+  }),
+
+  // 13. Badminton Racket + Kit — pending admin approval
+  R({
+    id: "r13",
+    ownerId: "u4",
+    title: "Yonex Arcsaber Badminton Kit (2 rackets)",
+    category: "Sports",
+    image: "/assets/clean/tripod.png",
+    description:
+      "Pair of Yonex Arcsaber rackets with a tube of 3 feather shuttles and a padded carry case. Freshly listed by a new lender — awaiting circulation desk review before it appears in Browse.",
+    condition: "Good",
+    accessories: ["Padded Racket Case", "Tube of 3 Feather Shuttles"],
+    availability: { status: "Available", unavailableDates: [] },
+    location: { block: "Hostel A", distanceMeters: 95 },
+    pricing: {
+      model: "daily",
+      rate: 40,
+      minimumCharge: 40,
+      deposit: 300,
+      lateFeePerHour: 8,
+      replacementValue: 4200,
+    },
+    borrowingConditions: ["Return both rackets in the case", "No outdoor play on wet courts"],
+    rating: 0,
+    usageHistory: [],
+    status: "pending_approval",
+    tags: ["badminton", "racket", "sports", "court", "game"],
+  }),
+
+  // 14. Handheld Steadicam Gimbal — flagged for review (reported miscategorized / condition dispute)
+  R({
+    id: "r14",
+    ownerId: "u9",
+    title: "DJI RS 3 Mini Gimbal Stabilizer",
+    category: "Photography",
+    image: "/assets/clean/nikon.webp",
+    description:
+      "3-axis handheld gimbal stabilizer for mirrorless and compact cameras, up to 2kg payload. Flagged by the community for a listing photo that did not match the item on handover — under circulation desk review.",
+    condition: "Fair",
+    accessories: ["Tripod Base", "USB-C Charging Cable"],
+    availability: { status: "Available", unavailableDates: [] },
+    location: { block: "Block D", distanceMeters: 720 },
+    pricing: {
+      model: "daily",
+      rate: 130,
+      minimumCharge: 130,
+      deposit: 900,
+      lateFeePerHour: 20,
+      replacementValue: 19500,
+    },
+    borrowingConditions: ["Balance camera before powering on", "Do not exceed 2kg payload"],
+    rating: 3.1,
+    usageHistory: [{ by: "Arjun Desai", when: "Jul 2026", note: "Listing photo mismatch reported by a borrower." }],
+    status: "flagged",
+    tags: ["gimbal", "stabilizer", "video", "photography", "dji"],
+  }),
 ];
 
 // ============================================================
@@ -709,6 +793,48 @@ export const EXCHANGES: Exchange[] = [
     conditionAfter: null,
     settlement: null,
     dispute: null,
+    ratings: { ownerToBorrower: null, borrowerToOwner: null },
+  },
+
+  // e7 — SETTLED with a resolved dispute (damage claim, already adjudicated)
+  {
+    id: "e7",
+    resourceId: "r3", // Rode VideoMic Pro+
+    ownerId: "u6",
+    borrowerId: "u5",
+    state: "Settlement",
+    timeline: [
+      { state: "Requested", at: t(-180), note: "Requested for a hostel podcast recording." },
+      { state: "Accepted", at: t(-178), note: "Owner accepted." },
+      { state: "Handover", at: t(-176), note: "Handed over. Condition logged." },
+      { state: "Borrowed", at: t(-176), note: "In borrower's custody." },
+      { state: "ReturnDue", at: t(-130), note: "Return window closed." },
+      { state: "Returned", at: t(-128), note: "Returned — windshield missing." },
+      { state: "Inspection", at: t(-127), note: "Owner reports the deadcat windshield was not returned — dispute raised." },
+      { state: "Settlement", at: t(-100), note: "Dispute reviewed; deposit partially deducted." },
+    ],
+    duration: { from: t(-176), to: t(-130) },
+    charges: { borrowingCharge: 70, platformFee: 8, deposit: 400, total: 478 },
+    conditionBefore: {
+      checklist: { "Windshield attached": true, "Shockmount intact": true, "Cable included": true, "Battery charged": true },
+      rating: 5,
+      notes: "Complete kit, windshield included.",
+      photoSwatch: "#113047",
+    },
+    conditionAfter: {
+      checklist: { "Windshield attached": false, "Shockmount intact": true, "Cable included": true, "Battery charged": true },
+      rating: 3,
+      notes: "DeadCat windshield missing from the returned kit.",
+      photoSwatch: "#6d120b",
+    },
+    settlement: { lateHours: 0, lateFee: 0, damageDeduction: 150, depositRefunded: 250, netToOwner: 70 },
+    dispute: {
+      raisedBy: "u6",
+      reason: "DeadCat windshield was not returned with the microphone kit.",
+      evidence: ["before-photo", "after-photo"],
+      status: "Resolved",
+      resolution: "Deposit partially deducted (₹150) to cover windshield replacement; both parties notified.",
+    },
     ratings: { ownerToBorrower: null, borrowerToOwner: null },
   },
 ];

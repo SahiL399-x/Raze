@@ -56,7 +56,7 @@ function AdminLogin({ onPass }: { onPass: () => void }) {
   );
 }
 
-const TABS = ["Overview", "Approvals", "Overdue", "Disputes", "Members", "Transactions", "Settings"] as const;
+const TABS = ["Overview", "Approvals", "Resources", "Exchanges", "Overdue", "Disputes", "Members", "Transactions", "Settings"] as const;
 
 function AdminDashboard() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
@@ -95,7 +95,11 @@ function AdminDashboard() {
       <div className="mt-6 flex flex-wrap gap-1.5">
         {TABS.map((t) => {
           const badge =
-            t === "Approvals" ? pending.length : t === "Overdue" ? overdue.length : t === "Disputes" ? disputes.filter((d) => d.dispute?.status !== "Resolved").length : 0;
+            t === "Approvals" ? pending.length
+            : t === "Resources" ? flagged.length
+            : t === "Overdue" ? overdue.length
+            : t === "Disputes" ? disputes.filter((d) => d.dispute?.status !== "Resolved").length
+            : 0;
           return (
             <button
               key={t}
@@ -159,6 +163,61 @@ function AdminDashboard() {
           </Section>
         )}
 
+        {/* ---------- RESOURCES ---------- */}
+        {tab === "Resources" && (
+          <Section title={`All resources · ${resources.length}`} empty={resources.length === 0}>
+            {resources.map((r) => {
+              const owner = getUser(r.ownerId);
+              return (
+                <Row key={r.id}>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/resource/${r.id}`} className="font-serif-face text-champagne hover:text-whiskey">{r.title}</Link>
+                    <p className="text-xs text-champagne/45">{r.category} · Owner {owner?.name} · {r.condition}</p>
+                  </div>
+                  <ResourceStatusBadge status={r.status} />
+                  <div className="flex gap-2">
+                    {r.status === "pending_approval" && (
+                      <>
+                        <Button size="sm" onClick={() => approveResource(r.id)}>Approve</Button>
+                        <Button size="sm" variant="outline" onClick={() => rejectResource(r.id)}>Reject</Button>
+                      </>
+                    )}
+                    {r.status !== "pending_approval" && (
+                      <Button size="sm" variant="outline" onClick={() => flagResource(r.id, r.status !== "flagged")}>
+                        {r.status === "flagged" ? "Clear flag" : "Flag"}
+                      </Button>
+                    )}
+                  </div>
+                </Row>
+              );
+            })}
+          </Section>
+        )}
+
+        {/* ---------- EXCHANGES ---------- */}
+        {tab === "Exchanges" && (
+          <Section title={`All exchanges · ${exchanges.length}`} empty={exchanges.length === 0}>
+            {exchanges.map((e) => {
+              const r = getResource(e.resourceId);
+              const owner = getUser(e.ownerId);
+              const borrower = getUser(e.borrowerId);
+              const over = (e.state === "Borrowed" || e.state === "ReturnDue") && now > e.duration.to;
+              return (
+                <Row key={e.id}>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/exchanges/${e.id}`} className="font-serif-face text-champagne hover:text-whiskey">{r?.title}</Link>
+                    <p className="text-xs text-champagne/45">
+                      Owner {owner?.name} → Borrower {borrower?.name} · <span className="tnum">{inr(e.charges.total)}</span>
+                      {e.dispute && <span className="text-overdue"> · disputed</span>}
+                    </p>
+                  </div>
+                  <StateBadge state={e.state} overdue={over} />
+                </Row>
+              );
+            })}
+          </Section>
+        )}
+
         {/* ---------- OVERDUE ---------- */}
         {tab === "Overdue" && (
           <Section title="Overdue returns" empty={overdue.length === 0} emptyText="No overdue returns. Advance the demo clock to create one.">
@@ -219,7 +278,10 @@ function AdminDashboard() {
                   <Avatar initials={u.avatar} size={38} />
                   <div className="min-w-0">
                     <Link href={`/profile/${u.id}`} className="text-champagne hover:text-whiskey">{u.name}</Link>
-                    <p className="text-xs text-champagne/45">Trust <span className="tnum">{u.trustScore}</span> · <span className="tnum">{u.disputes}</span> disputes · <span className="tnum">{u.lateReturns}</span> late</p>
+                    <p className="text-xs text-champagne/45">{u.department} · {u.year}</p>
+                    <p className="text-xs text-champagne/45">
+                      Trust <span className="tnum">{u.trustScore}</span> · Rating <span className="tnum">{u.rating.toFixed(1)}</span> · <span className="tnum">{u.disputes}</span> disputes · <span className="tnum">{u.lateReturns}</span> late · Balance <span className="tnum text-champagne/70">{inr(u.balance)}</span>
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -319,6 +381,16 @@ function Section({ title, children, empty, emptyText }: { title: string; childre
       </div>
     </div>
   );
+}
+
+function ResourceStatusBadge({ status }: { status: "pending_approval" | "approved" | "flagged" }) {
+  const map = {
+    pending_approval: { label: "Pending", cls: "border-custody/45 bg-custody/10 text-custody" },
+    approved: { label: "Approved", cls: "border-settled/45 bg-settled/10 text-settled" },
+    flagged: { label: "Flagged", cls: "border-overdue/45 bg-overdue/10 text-overdue" },
+  } as const;
+  const { label, cls } = map[status];
+  return <span className={cx("shrink-0 rounded-full border px-3 py-1 text-xs", cls)}>{label}</span>;
 }
 
 function Row({ children }: { children: React.ReactNode }) {

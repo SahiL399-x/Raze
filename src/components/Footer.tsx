@@ -15,6 +15,7 @@ export default function Footer() {
             <Link href="/browse" className="hover:text-white transition-colors">Browse</Link>
             <Link href="/impact" className="hover:text-white transition-colors">Impact</Link>
             <Link href="/login" className="hover:text-white transition-colors">Log in</Link>
+            <Link href="/admin" className="hover:text-white transition-colors">Admin</Link>
           </nav>
         </div>
         <div className="mt-8 h-px bg-[#f6f0d8]/20" />
