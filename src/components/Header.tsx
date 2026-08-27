@@ -12,7 +12,7 @@ const BORROW_NAV = [
   { href: "/", label: "Need Desk" },
   { href: "/browse", label: "Browse" },
   { href: "/exchanges", label: "My Borrows" },
-  { href: "/community-requests", label: "Requests" },
+  { href: "/community-requests", label: "Community" },
   { href: "/impact", label: "Impact" },
 ];
 
@@ -20,11 +20,13 @@ const LEND_NAV = [
   { href: "/lend", label: "My Listings" },
   { href: "/lend/new", label: "List an Item" },
   { href: "/exchanges", label: "Incoming" },
+  { href: "/community-requests", label: "Community" },
   { href: "/impact", label: "Impact" },
 ];
 
 const GUEST_NAV = [
   { href: "/browse", label: "Browse" },
+  { href: "/community-requests", label: "Community" },
   { href: "/impact", label: "Impact" },
 ];
 

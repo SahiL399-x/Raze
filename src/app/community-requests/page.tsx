@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useStore } from "@/store/useStore";
 import { Button, Stamp, Avatar } from "@/components/ui";
 import { useRequireAuth } from "@/lib/useRequireAuth";
@@ -18,6 +19,9 @@ const CATEGORIES: (Category | "Bundle")[] = [
 ];
 
 export default function CommunityRequestsPage() {
+  const router = useRouter();
+  const hydrated = useStore((s) => s.hydrated);
+  const authed = useStore((s) => s.isAuthed());
   const requests = useStore((s) => s.communityRequests);
   const getUser = useStore((s) => s.getUser);
   const addRequest = useStore((s) => s.addCommunityRequest);
@@ -26,6 +30,13 @@ export default function CommunityRequestsPage() {
   const [need, setNeed] = useState("");
   const [cat, setCat] = useState<Category | "Bundle">("Bundle");
   const [by, setBy] = useState("This week");
+
+  useEffect(() => {
+    if (hydrated && !authed) router.push("/login?next=/community-requests");
+  }, [hydrated, authed, router]);
+
+  if (!hydrated) return null;
+  if (hydrated && !authed) return null;
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 py-10 lg:px-8">
