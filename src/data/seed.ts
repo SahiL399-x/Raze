@@ -43,6 +43,7 @@ export const USERS: User[] = [
     lateReturns: 1,
     disputes: 0,
     location: { block: "Hostel B", distanceMeters: 180 },
+    balance: 1450,
   },
   {
     id: "u2",
@@ -59,6 +60,7 @@ export const USERS: User[] = [
     lateReturns: 0,
     disputes: 0,
     location: { block: "Block A", distanceMeters: 220 },
+    balance: 3200,
   },
   {
     id: "u3",
@@ -75,6 +77,7 @@ export const USERS: User[] = [
     lateReturns: 3,
     disputes: 1,
     location: { block: "Block C", distanceMeters: 540 },
+    balance: 950,
   },
   {
     id: "u4",
@@ -91,6 +94,7 @@ export const USERS: User[] = [
     lateReturns: 1,
     disputes: 0,
     location: { block: "Hostel A", distanceMeters: 95 },
+    balance: 2600,
   },
   {
     id: "u5",
@@ -107,6 +111,7 @@ export const USERS: User[] = [
     lateReturns: 2,
     disputes: 1,
     location: { block: "Block B", distanceMeters: 410 },
+    balance: 1200,
   },
   {
     id: "u6",
@@ -123,6 +128,7 @@ export const USERS: User[] = [
     lateReturns: 0,
     disputes: 0,
     location: { block: "Block A", distanceMeters: 260 },
+    balance: 3800,
   },
   {
     id: "u7",
@@ -139,6 +145,7 @@ export const USERS: User[] = [
     lateReturns: 1,
     disputes: 0,
     location: { block: "Hostel B", distanceMeters: 150 },
+    balance: 1750,
   },
   {
     id: "u8",
@@ -155,6 +162,7 @@ export const USERS: User[] = [
     lateReturns: 0,
     disputes: 0,
     location: { block: "Block C", distanceMeters: 480 },
+    balance: 4000,
   },
   {
     id: "u9",
@@ -172,6 +180,7 @@ export const USERS: User[] = [
     disputes: 2,
     location: { block: "Block D", distanceMeters: 720 },
     suspended: false,
+    balance: 850,
   },
   {
     id: "u10",
@@ -188,6 +197,7 @@ export const USERS: User[] = [
     lateReturns: 1,
     disputes: 0,
     location: { block: "Hostel A", distanceMeters: 110 },
+    balance: 2100,
   },
 ];
 
@@ -207,6 +217,7 @@ export const ADMIN_USER: User = {
   lateReturns: 0,
   disputes: 0,
   location: { block: "Library", distanceMeters: 0 },
+  balance: 0,
 };
 
 // ============================================================

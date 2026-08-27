@@ -31,6 +31,7 @@ export interface User {
   disputes: number;
   location: { block: string; distanceMeters: number };
   suspended?: boolean;
+  balance: number; // campus wallet balance, in rupees
 }
 
 export interface UsageEntry {

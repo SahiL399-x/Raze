@@ -25,7 +25,7 @@ import {
 } from "@/data/seed";
 import { computeSettlement } from "@/lib/settlement";
 
-const STORAGE_KEY = "campus-circular-v9";
+const STORAGE_KEY = "campus-circular-v10";
 
 interface Persisted {
   users: User[];
@@ -64,6 +64,9 @@ interface StoreState extends Persisted {
   logout: () => void;
   switchAccount: (userId: string) => void;
   setMode: (mode: "borrow" | "lend") => void;
+
+  // ---- wallet ----
+  addFunds: (amount: number) => void;
 
   // ---- lifecycle ----
   createExchange: (args: {
@@ -222,6 +225,7 @@ export const useStore = create<StoreState>((set, get) => {
         lateReturns: 0,
         disputes: 0,
         location: { block: "Campus", distanceMeters: 200 },
+        balance: 500,
       };
       setP({ users: [...get().users, newUser], seq, authUserId: id, currentUserId: id });
       return { ok: true };
@@ -232,6 +236,15 @@ export const useStore = create<StoreState>((set, get) => {
     switchAccount: (userId) => setP({ authUserId: userId, currentUserId: userId }),
 
     setMode: (mode) => setP({ mode }),
+
+    addFunds: (amount) => {
+      if (amount <= 0) return;
+      const st = get();
+      const users = st.users.map((u) =>
+        u.id === st.currentUserId ? { ...u, balance: u.balance + amount } : u,
+      );
+      setP({ users });
+    },
 
     fastForward: (hours) => {
       const nextOffset = get().clockOffsetMs + hours * HOUR;
@@ -269,7 +282,14 @@ export const useStore = create<StoreState>((set, get) => {
         dispute: null,
         ratings: { ownerToBorrower: null, borrowerToOwner: null },
       };
-      setP({ exchanges: [exchange, ...get().exchanges], seq: get().seq + 1 });
+      // move money at the payment moment: debit borrower's total, credit owner's borrowing charge.
+      // platform fee is retained by the platform; the deposit is escrow (not credited to the owner).
+      const users = get().users.map((u) => {
+        if (u.id === borrowerId) return { ...u, balance: u.balance - charges.total };
+        if (u.id === res!.ownerId) return { ...u, balance: u.balance + charges.borrowingCharge };
+        return u;
+      });
+      setP({ exchanges: [exchange, ...get().exchanges], seq: get().seq + 1, users });
       return id;
     },
 
@@ -340,7 +360,15 @@ export const useStore = create<StoreState>((set, get) => {
       if (!e) return;
       const res = st.getResource(e.resourceId)!;
       const settlement = computeSettlement(e, res, st.now(), st.config.lateFeeGraceHours, damageOverride);
+      // move money at settlement: credit borrower's deposit refund, credit owner's late fee + damage deduction.
+      const users = st.users.map((u) => {
+        if (u.id === e.borrowerId) return { ...u, balance: u.balance + settlement.depositRefunded };
+        if (u.id === e.ownerId)
+          return { ...u, balance: u.balance + settlement.lateFee + settlement.damageDeduction };
+        return u;
+      });
       setP({
+        users,
         exchanges: patchExchange(st.exchanges, id, (ex) => ({
           ...ex,
           state: "Settlement",
@@ -397,7 +425,8 @@ export const useStore = create<StoreState>((set, get) => {
       const now = st.now();
       const settlement = computeSettlement(e, res, now, st.config.lateFeeGraceHours, damageOverride);
       const { ownerToBorrower, borrowerToOwner } = ratings;
-      // record successful exchange + rating on both users (mirrors rate())
+      // record successful exchange + rating on both users (mirrors rate()), plus settlement balance movements:
+      // borrower gets the deposit refund credited, owner gets late fee + damage deduction credited.
       const users = st.users.map((u) => {
         if (u.id === e.borrowerId) {
           const rc = u.ratingCount + 1;
@@ -406,6 +435,7 @@ export const useStore = create<StoreState>((set, get) => {
             successfulExchanges: u.successfulExchanges + 1,
             ratingCount: rc,
             rating: +((u.rating * u.ratingCount + ownerToBorrower) / rc).toFixed(2),
+            balance: u.balance + settlement.depositRefunded,
           };
         }
         if (u.id === e.ownerId) {
@@ -415,6 +445,7 @@ export const useStore = create<StoreState>((set, get) => {
             successfulExchanges: u.successfulExchanges + 1,
             ratingCount: rc,
             rating: +((u.rating * u.ratingCount + borrowerToOwner) / rc).toFixed(2),
+            balance: u.balance + settlement.lateFee + settlement.damageDeduction,
           };
         }
         return u;

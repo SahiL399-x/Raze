@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/store/useStore";
-import { Avatar } from "@/components/ui";
-import { cx } from "@/lib/util";
+import { Avatar, Button } from "@/components/ui";
+import { cx, inr } from "@/lib/util";
+import Wallet from "@/components/Wallet";
 
 /**
  * Avatar button + dropdown for the currently authed student: identity,
@@ -22,6 +23,7 @@ export default function AccountMenu() {
   const logout = useStore((s) => s.logout);
 
   const [open, setOpen] = useState(false);
+  const [walletOpen, setWalletOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,6 +56,22 @@ export default function AccountMenu() {
               <p className="truncate font-serif-face text-sm font-medium text-champagne">{user.name}</p>
               <p className="truncate text-xs text-champagne/60">{user.email}</p>
             </div>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-[color:var(--color-line)] bg-coffee-2 px-3 py-2.5">
+            <div>
+              <p className="text-[0.65rem] uppercase tracking-wide text-champagne/60">Wallet balance</p>
+              <p className="tnum font-serif-face text-base font-medium text-champagne">{inr(user.balance)}</p>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => {
+                setWalletOpen(true);
+                setOpen(false);
+              }}
+            >
+              Add money
+            </Button>
           </div>
 
           <p className="stamp mt-3 text-whiskey">Switch account</p>
@@ -99,6 +117,8 @@ export default function AccountMenu() {
           </div>
         </div>
       )}
+
+      <Wallet open={walletOpen} onClose={() => setWalletOpen(false)} />
     </div>
   );
 }

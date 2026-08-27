@@ -8,6 +8,7 @@ import { inr, clockLabel } from "@/lib/util";
 import { computeCharges } from "@/lib/pricing";
 import { Button, Stamp, Avatar } from "@/components/ui";
 import ChargesBreakdown from "@/components/ChargesBreakdown";
+import Wallet from "@/components/Wallet";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 import type { User } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export default function RequestPage() {
   const [agreed, setAgreed] = useState(false);
   const [step, setStep] = useState<"agree" | "paying" | "done">("agree");
   const [newId, setNewId] = useState<string | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
 
   const resource = getResource(id);
   const borrower = getUser(currentUserId);
@@ -51,9 +53,10 @@ export default function RequestPage() {
   const to = from + durationMs;
   const charges = computeCharges(resource, units, config);
   const ownsIt = resource.ownerId === currentUserId;
+  const insufficientBalance = borrower.balance < charges.total;
 
   function confirm() {
-    if (!agreed || ownsIt || !resource || !borrower) return;
+    if (!agreed || ownsIt || !resource || !borrower || insufficientBalance) return;
     if (!requireAuth(`/request/${resource.id}`)) return;
     const rId = resource.id;
     const bId = borrower.id;
@@ -154,13 +157,28 @@ export default function RequestPage() {
 
           {step === "agree" && (
             <>
+              <div className="mt-4 flex items-center justify-between rounded-xl border border-[color:var(--color-line)] bg-coffee-2 p-3.5 text-sm">
+                <span className="text-champagne/70">Wallet balance</span>
+                <span className="tnum font-medium text-champagne">{inr(borrower.balance)}</span>
+              </div>
               <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[color:var(--color-line)] bg-white p-3.5 shadow-sm">
                 <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[color:var(--color-whiskey)]" />
                 <span className="text-sm text-champagne/85 leading-relaxed">
                   I agree to the borrowing agreement — the charge and platform fee are non-refundable, and the deposit is refundable on safe, on-time return.
                 </span>
               </label>
-              <Button onClick={confirm} size="lg" className="mt-4 w-full" disabled={!agreed || ownsIt}>
+              {insufficientBalance && (
+                <div className="mt-4 rounded-xl border border-whiskey/40 bg-whiskey/10 p-3.5 text-sm text-whiskey">
+                  <p className="font-medium">Insufficient balance — add money</p>
+                  <p className="mt-1 text-xs text-whiskey/85">
+                    You need {inr(charges.total)} but your wallet has {inr(borrower.balance)}.
+                  </p>
+                  <Button size="sm" className="mt-3 w-full" onClick={() => setWalletOpen(true)}>
+                    Add money
+                  </Button>
+                </div>
+              )}
+              <Button onClick={confirm} size="lg" className="mt-4 w-full" disabled={!agreed || ownsIt || insufficientBalance}>
                 Confirm & pay {inr(charges.total)}
               </Button>
             </>
@@ -180,6 +198,7 @@ export default function RequestPage() {
               </div>
               <p className="mt-3 font-serif-face text-lg text-champagne font-medium">Request sent & paid</p>
               <p className="mt-1 text-xs text-champagne/70 font-mono">Exchange #{newId}</p>
+              <p className="tnum mt-2 text-xs text-champagne/70">New wallet balance: {inr(borrower.balance)}</p>
               <Button href={`/exchanges/${newId}`} size="md" className="mt-4 w-full">
                 Track this exchange →
               </Button>
@@ -187,6 +206,8 @@ export default function RequestPage() {
           )}
         </div>
       </div>
+
+      <Wallet open={walletOpen} onClose={() => setWalletOpen(false)} />
     </div>
   );
 }
