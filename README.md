@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Campus Circular
 
-## Getting Started
+A campus lending platform where students discover, borrow, and lend equipment and gear —
+built as a frontend-only Next.js app with a fully simulated backend (mock data, `localStorage`
+persistence, no external services required).
 
-First, run the development server:
+## Features
+
+- **Trust profiles** — verified badges, trust score, ratings, exchange history, late returns
+  and disputes for every member.
+- **Need-based discovery** — describe what you need in plain language and get back a matched
+  bundle of items, with a transparent "why this match" score breakdown and automatic
+  alternatives when the best-fit item is unavailable.
+- **Resource listings** — browse, filter, and preview items with accessories, borrowing
+  conditions, and usage history.
+- **Charges & deposits** — clear borrowing charge / platform fee / refundable deposit
+  breakdown, with an explicit borrowing agreement and simulated payment flow.
+- **Full custody lifecycle** — a 10-state tracker (Requested → Accepted → Handover → Borrowed →
+  Return Due → Returned → Inspection → Settlement → Rated) with before/after condition capture,
+  photo tags, and a compare view.
+- **Late fees, damage & disputes** — automatic settlement computation (late fee, damage
+  deduction, deposit refund) with a dispute flow.
+- **Community requests** — post an open "wanted" request when nothing in the catalogue
+  matches, and let other members offer items directly.
+- **Campus wallet** — top up and pay with an in-app wallet, including a cross-device demo flow
+  (scan a QR from a phone to top up on a laptop).
+- **Live notifications** — a notification center for requests, approvals, handovers,
+  settlements, and wallet activity.
+- **Admin panel** — resource approvals, overdue/dispute queues, a transaction ledger, and
+  member moderation.
+- **Impact dashboard** — campus-wide stats: money saved, on-time return rate, most-shared
+  categories, and platform fees collected.
+- **Optional AI enrichment** — an opt-in setting to enrich free-form need parsing and generate
+  an AI damage assessment; the app works fully offline without it.
+
+## Tech stack
+
+- [Next.js](https://nextjs.org) (App Router) + React 19 + TypeScript
+- [Zustand](https://github.com/pmndrs/zustand) for client-side state, persisted to
+  `localStorage`
+- Tailwind CSS v4
+- [Lenis](https://github.com/darkroomengineering/lenis) for smooth scroll
+- `qrcode` for the wallet top-up QR flow
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Borrower / Owner** roles are switched instantly from the header — no signup required.
+- **Admin panel** (`/admin`) passcode: `circular`
+- Use the demo clock in the header to fast-forward time and exercise overdue returns and
+  settlement without waiting in real time.
+- **Reset demo data** (in the same header menu) wipes `localStorage` and reloads the original
+  seed data.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project structure
 
-## Learn More
+```
+src/
+  app/            Routes (App Router) — home, browse, resource/exchange detail, admin, etc.
+  components/     UI components, including the lifecycle tracker and lender/borrower flows
+  lib/            Domain logic — pricing, matching/intent engine, settlement, condition scoring
+  store/          Zustand store (state + localStorage persistence)
+  data/           Seed data
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Build
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+```
